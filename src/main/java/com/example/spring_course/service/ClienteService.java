@@ -52,7 +52,7 @@ public class ClienteService {
         List<ClienteEntity> entities = clienteRepository.findAll();;
 
         if (entities.isEmpty()) {
-            log.info("Nessun Ordine trovato ");
+            log.info("Nessun Cliente trovato ");
             ResponseEntity.ok(Collections.emptyList());
         }
 

@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.Data;
-import org.hibernate.validator.constraints.UniqueElements;
 
 @Entity
 @Data
@@ -16,9 +15,8 @@ public class ProdottoEntity {
     private Long id;
 
     @NotNull
-    @UniqueElements
     @Column(name="CODICE")
-    private String codicee;
+    private String codice;
 
     @NotNull
     @Column(name="NOME")
