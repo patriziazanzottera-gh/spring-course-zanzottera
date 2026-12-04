@@ -46,31 +46,29 @@ public class ProductEventCamelRoute extends RouteBuilder {
                     exchange.getMessage().setHeader("camelEventType", event.eventType().name());
                     exchange.getMessage().setHeader("productId", event.productId());
                     exchange.getMessage().setHeader("eventId", event.eventId());
-                    exchange.getMessage().setHeader(
-                            Exchange.FILE_NAME,
-                            event.productId() + "-" + event.eventId() + ".json");
+                    exchange.getMessage().setHeader(Exchange.FILE_NAME, event.productId() + "-" + event.eventId() + ".json");
                 })
                 .choice()
-                    .when(header("camelEventType").isEqualTo("CREATED"))
-                        .log(LoggingLevel.INFO,
-                                "Camel routing CREATED event for product ${header.productId}")
-                        .marshal().json(JsonLibrary.Jackson)
-                        .to("file:{{app.camel.audit-directory}}/created?fileExist=Override")
-                    .when(header("camelEventType").isEqualTo("UPDATED"))
-                        .log(LoggingLevel.INFO,
-                                "Camel routing UPDATED event for product ${header.productId}")
-                        .marshal().json(JsonLibrary.Jackson)
-                        .to("file:{{app.camel.audit-directory}}/updated?fileExist=Override")
-                    .when(header("camelEventType").isEqualTo("DELETED"))
-                        .log(LoggingLevel.INFO,
-                                "Camel routing DELETED event for product ${header.productId}")
-                        .marshal().json(JsonLibrary.Jackson)
-                        .to("file:{{app.camel.audit-directory}}/deleted?fileExist=Override")
-                    .otherwise()
-                        .log(LoggingLevel.WARN,
-                                "Unknown ProductEvent type '${header.camelEventType}' for product ${header.productId}")
-                        .marshal().json(JsonLibrary.Jackson)
-                        .to("file:{{app.camel.audit-directory}}/unknown?fileExist=Override")
+                .when(header("camelEventType").isEqualTo("CREATED"))
+                .log(LoggingLevel.INFO,
+                        "Camel routing CREATED event for product ${header.productId}")
+                .marshal().json(JsonLibrary.Jackson)
+                .to("file:{{app.camel.audit-directory}}/created?fileExist=Override")
+                .when(header("camelEventType").isEqualTo("UPDATED"))
+                .log(LoggingLevel.INFO,
+                        "Camel routing UPDATED event for product ${header.productId}")
+                .marshal().json(JsonLibrary.Jackson)
+                .to("file:{{app.camel.audit-directory}}/updated?fileExist=Override")
+                .when(header("camelEventType").isEqualTo("DELETED"))
+                .log(LoggingLevel.INFO,
+                        "Camel routing DELETED event for product ${header.productId}")
+                .marshal().json(JsonLibrary.Jackson)
+                .to("file:{{app.camel.audit-directory}}/deleted?fileExist=Override")
+                .otherwise()
+                .log(LoggingLevel.WARN,
+                        "Unknown ProductEvent type '${header.camelEventType}' for product ${header.productId}")
+                .marshal().json(JsonLibrary.Jackson)
+                .to("file:{{app.camel.audit-directory}}/unknown?fileExist=Override")
                 .end();
     }
 }
