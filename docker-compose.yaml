@@ -97,5 +97,7 @@ services:
 volumes:
   dati-local_db:
   dati-mongodb:
+  prometheus-data:
+  grafana-data:
 
 
