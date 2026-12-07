@@ -135,7 +135,7 @@ public class ClienteController {
              """)
             )
     )
-    @GetMapping("/clienti/")
+    @GetMapping("/clienti")
     public ResponseEntity<List<ListClienteResponse>> getAllClienti() {
 
         List<ListClienteResponse> clienteResponseList = service.getAll()

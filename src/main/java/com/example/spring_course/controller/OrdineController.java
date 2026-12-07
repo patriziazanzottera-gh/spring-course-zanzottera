@@ -3,10 +3,7 @@ package com.example.spring_course.controller;
 import com.example.spring_course.model.*;
 import com.example.spring_course.repository.model.Stato;
 import com.example.spring_course.service.OrdineService;
-import com.example.spring_course.service.dto.CreateOrdineResponseDTO;
-import com.example.spring_course.service.dto.GetOrdineResponseDTO;
-import com.example.spring_course.service.dto.PatchStatoResponseDTO;
-import com.example.spring_course.service.dto.StatisticheStatoResponseDTO;
+import com.example.spring_course.service.dto.*;
 import com.example.spring_course.service.mapper.OrdineMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -37,25 +34,48 @@ public class OrdineController {
     private final OrdineMapper ordineMapper;
     private final OrdineService service;
 
-    @Operation(summary = "crea un nuovo ordine")
+    @Operation(summary = "crea un nuovo ordine con uno o più prodotti")
     @ApiResponse(responseCode = "201"
             , description = "Created"
             , content = @Content(
                     mediaType = MediaType.APPLICATION_JSON_VALUE
             , schema =  @Schema(implementation = CreateOrdineResponse.class)
             , examples = @ExampleObject("""
-                {
-                        "nomeCliente":"Tizio",
-                        "cognomeCliente":"Caio",
-                        "emailCliente":"tizio.caio@teleport.com",
-                        "telefonoCliente":"0234567",
-                        "indirizzoSpedizione":"Via dei Matti, 0",
-                        "cittaSpedizione":"Canicatti",
-                        "cap":"20014",
-                        "prodotto":"Marmellata di lamponi",
-                        "quantita":"600",
-                        "prezzoUnitario":"1.39"
-                }
+               {
+                   "cliente": {
+                     "cap": "20100",
+                     "citta": "Milano",
+                     "cognome": "Pansa",
+                     "email": "giampaolo.pansa@email.it",
+                     "id": 1,
+                     "indirizzo": "Via Roma 10",
+                     "nome": "Giampaolo",
+                     "telefono": "3331234567"
+                   },
+                   "codiceOrdine": "ORD-2026-0008",
+                   "dataOrdine": "2026-12-07T11:05:20.6598925",
+                   "id": 8,
+                   "prodotti": [
+                     {
+                       "codice": "221545",
+                       "descrizione": "sono buone",
+                       "disponibile": true,
+                       "id": 3,
+                       "nome": "Olive ascolane",
+                       "prezzo": 51.0
+                     },
+                     {
+                       "codice": "65487972",
+                       "descrizione": "Mr Radar",
+                       "disponibile": true,
+                       "id": 4,
+                       "nome": "Marmellata di Lampone",
+                       "prezzo": 9.0
+                     }
+                   ],
+                   "stato": "RICEVUTO",
+                   "totale": 129.0
+                 }
             """)
     ))
     @PostMapping("/ordini")
@@ -65,43 +85,64 @@ public class OrdineController {
         return ResponseEntity.status(HttpStatus.CREATED).body(userResponse);
     }
 
-    @Operation(summary = "Fornito un id, recupera un ordine")
+    @Operation(summary = "Dettaglio Ordine")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200"
                     , description = "OK"
                     , content = @Content(
-                                    mediaType = MediaType.APPLICATION_JSON_VALUE
-                                    , schema = @Schema(implementation = GetOrdineResponse.class)
-                                    , examples = @ExampleObject("""
-                                        {
-                                                "nomeCliente":"Tizio",
-                                                "cognomeCliente":"Caio",
-                                                "emailCliente":"tizio.caio@teleport.com",
-                                                "telefonoCliente":"0234567",
-                                                "indirizzoSpedizione":"Via dei Matti, 0",
-                                                "cittaSpedizione":"Canicatti",
-                                                "cap":"20014",
-                                                "prodotto":"Marmellata di lamponi",
-                                                "quantita":"600",
-                                                "prezzoUnitario":"2"
-                                                "totale":"1200"
-                                        }
-                                    """)
+                        mediaType = MediaType.APPLICATION_JSON_VALUE
+                        , schema = @Schema(implementation = GetOrdineResponse.class)
+                        , examples = @ExampleObject("""
+                              "cliente": {
+                              "cap": "20100",
+                              "citta": "Milano",
+                              "cognome": "Pansa",
+                              "email": "giampaolo.pansa@email.it",
+                              "id": 1,
+                              "indirizzo": "Via Roma 10",
+                              "nome": "Giampaolo",
+                              "telefono": "3331234567"
+                            },
+                            "codiceOrdine": "ORD-2026-0008",
+                            "dataOrdine": "2026-12-07T11:05:20.659893",
+                            "id": 8,
+                            "prodotti": [
+                              {
+                                "codice": "221545",
+                                "descrizione": "sono buone",
+                                "disponibile": false,
+                                "id": 3,
+                                "nome": "Olive ascolane",
+                                "prezzo": 51.0
+                              },
+                              {
+                                "codice": "65487972",
+                                "descrizione": "Mr Radar",
+                                "disponibile": true,
+                                "id": 4,
+                                "nome": "Marmellata di Lampone",
+                                "prezzo": 9.0
+                              }
+                            ],
+                            "stato": "RICEVUTO",
+                            "totale": 129.0
+                          }
+                   """)
             )),
-            @ApiResponse(responseCode = "400"
+            @ApiResponse(responseCode = "404"
                     , description = "NOT_FOUND"
                     , content = @Content(
-                                    mediaType = MediaType.APPLICATION_JSON_VALUE
-                                    , schema = @Schema(implementation = GetOrdineResponse.class)
-                                    , examples = @ExampleObject("""
-                                        {
-                                           "appErrorCode": "Not Found",
-                                           "appErrorMessage": "Ordine 1488 non trovato ",
-                                           "httpStatusCode": "404 NOT_FOUND",
-                                           "path": "/api/ordini/1488",
-                                           "timestamp": "2026-11-21T11:45:57.3921928"
-                                         }
-                                    """)
+                        mediaType = MediaType.APPLICATION_JSON_VALUE
+                        , schema = @Schema(implementation = GetOrdineResponse.class)
+                        , examples = @ExampleObject("""
+                            {
+                               "appErrorCode": "Not Found",
+                               "appErrorMessage": "Ordine 80 non trovato ",
+                               "httpStatusCode": "404 NOT_FOUND",
+                               "path": "/api/ordini/80",
+                               "timestamp": "2026-12-07T12:16:36.3217726"
+                             }
+                   """)
             ))
     })
     @GetMapping("/ordini/{id}")
@@ -109,116 +150,34 @@ public class OrdineController {
         GetOrdineResponseDTO getOrdineResponseDTO = service.getById(id);
         GetOrdineResponse getOrdineResponse = ordineMapper.dtoToResponseGet(getOrdineResponseDTO);
 
-        return ResponseEntity.status(getOrdineResponse.getHttpStatus()).body(getOrdineResponse);
+        return ResponseEntity.status(HttpStatus.OK).body(getOrdineResponse);
     }
 
     @Operation(summary = "Fornito uno stato, recupera la lista degli ordini")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200"
-                    , description = "OK"
+            @ApiResponse(responseCode = "400"
+                    , description = "BAD_REQUEST"
                     , content = @Content(
                          mediaType = MediaType.APPLICATION_JSON_VALUE
                     , schema = @Schema(implementation = ListOrdineResponse.class)
                     , examples = @ExampleObject("""
-                                        [
-                           {
-                             "cap": "20546",
-                             "cittaSpedizione": "Settimo Milanese",
-                             "codiceOrdine": "9MlM6RjvZ3nXFpGU331QDaiWC",
-                             "cognomeCliente": "Bullone",
-                             "dataOrdine": "2026-11-14T15:16:42.558965",
-                             "emailCliente": "gaspare.bullone@teleport.com",
-                             "httpStatus": null,
-                             "id": 1,
-                             "indirizzoSpedizione": "Via spuma, 54",
-                             "nomeCliente": "Bibita",
-                             "prezzoUnitario": 166.39,
-                             "prodotto": "Bistecca al Sangiovese",
-                             "quantita": 2,
-                             "stato": "SPEDITO",
-                             "telefonoCliente": "0237767",
-                             "totale": 332.78
-                           },
-                           {
-                             "cap": "20546",
-                             "cittaSpedizione": "Paderno Dugnano",
-                             "codiceOrdine": "yhSxFsbbDi6OQdSJ5GPqQaV5mOgz",
-                             "cognomeCliente": "Bullone",
-                             "dataOrdine": "2026-11-14T16:10:46.428251",
-                             "emailCliente": "gaspare.zuzzurro@teleport.com",
-                             "httpStatus": null,
-                             "id": 2,
-                             "indirizzoSpedizione": "Via abruzzi, 54",
-                             "nomeCliente": "Zuzzurro",
-                             "prezzoUnitario": 6.49,
-                             "prodotto": "Olive all'ascolana",
-                             "quantita": 72,
-                             "stato": "SPEDITO",
-                             "telefonoCliente": "0237767",
-                             "totale": 467.28000000000003
-                           },
-                           {
-                             "cap": "20946",
-                             "cittaSpedizione": "Foligno",
-                             "codiceOrdine": "OPcgvxNB1qDJa0sBNB3gKaIAtmZ2Fx",
-                             "cognomeCliente": "Bullone",
-                             "dataOrdine": "2026-11-21T11:47:37.540968",
-                             "emailCliente": "gaspare.blue@teleport.com",
-                             "httpStatus": null,
-                             "id": 3,
-                             "indirizzoSpedizione": "Via abruzzi, 54",
-                             "nomeCliente": "Blue",
-                             "prezzoUnitario": 9.99,
-                             "prodotto": "Pappa al pomodoro",
-                             "quantita": 6,
-                             "stato": "SPEDITO",
-                             "telefonoCliente": "0239967",
-                             "totale": 59.94
-                           },
-                           {
-                             "cap": "20946",
-                             "cittaSpedizione": "Foligno",
-                             "codiceOrdine": "KO06ZMRME3lC5pmDmcvjBhV2P",
-                             "cognomeCliente": "Bullone",
-                             "dataOrdine": "2026-11-21T11:59:06.363907",
-                             "emailCliente": "gaspare.bluet@eleport.com",
-                             "httpStatus": null,
-                             "id": 4,
-                             "indirizzoSpedizione": "Via abruzzi, 54",
-                             "nomeCliente": "Blue",
-                             "prezzoUnitario": 9.99,
-                             "prodotto": "Pappa al pomodoro",
-                             "quantita": 6,
-                             "stato": "SPEDITO",
-                             "telefonoCliente": null,
-                             "totale": 59.94
-                           }
-                         ]
-                         """)
-            )),
-            @ApiResponse(responseCode = "400"
-                    , description = "NOT_FOUND"
-                    , content = @Content(
-                         mediaType = MediaType.APPLICATION_JSON_VALUE
-                    , schema = @Schema(implementation = GetOrdineResponse.class)
-                    , examples = @ExampleObject("""
-                                {
-                                  "appErrorCode": "Bad Request",
-                                  "appErrorMessage": "Stato non ammesso",
-                                  "httpStatusCode": "400 BAD_REQUEST",
-                                  "path": "/api/ordini/",
-                                  "timestamp": "2026-11-22T09:30:24.3609026"
-                                }
-                         """)
+                         {
+                            "appErrorCode": "Bad Request",
+                            "appErrorMessage": "Stato non ammesso",
+                            "httpStatusCode": "400 BAD_REQUEST",
+                            "path": "/api/ordini/",
+                            "timestamp": "2026-12-07T12:28:57.4410589"
+                          }
+                    """)
             )),
             @ApiResponse(responseCode = "200"
                     , description = "OK"
                     , content = @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE
+                         mediaType = MediaType.APPLICATION_JSON_VALUE
                     , schema = @Schema(implementation = GetOrdineResponse.class)
                     , examples = @ExampleObject("""
-                                []
-                         """)
+                              []
+                     """)
             )),
             @ApiResponse(responseCode = "200"
                     , description = "OK"
@@ -226,81 +185,45 @@ public class OrdineController {
                           mediaType = MediaType.APPLICATION_JSON_VALUE
                     , schema = @Schema(implementation = ListOrdineResponse.class)
                     , examples = @ExampleObject("""
-                           [
-                           {
-                             "cap": "20546",
-                             "cittaSpedizione": "Settimo Milanese",
-                             "codiceOrdine": "9MlM6RjvZ3nXFpGU331QDaiWC",
-                             "cognomeCliente": "Bullone",
-                             "dataOrdine": "2026-11-14T15:16:42.558965",
-                             "emailCliente": "gaspare.bullone@teleport.com",
-                             "httpStatus": null,
+                       [
+                         {
+                           "cliente": {
+                             "cap": "20100",
+                             "citta": "Milano",
+                             "cognome": "Pansa",
+                             "email": "giampaolo.pansa@email.it",
                              "id": 1,
-                             "indirizzoSpedizione": "Via spuma, 54",
-                             "nomeCliente": "Bibita",
-                             "prezzoUnitario": 166.39,
-                             "prodotto": "Bistecca al Sangiovese",
-                             "quantita": 2,
-                             "stato": "IN_LAVORAZIONE",
-                             "telefonoCliente": "0237767",
-                             "totale": 332.78
+                             "indirizzo": "Via Roma 10",
+                             "nome": "Giampaolo",
+                             "telefono": "3331234567"
                            },
-                           {
-                             "cap": "20546",
-                             "cittaSpedizione": "Paderno Dugnano",
-                             "codiceOrdine": "yhSxFsbbDi6OQdSJ5GPqQaV5mOgz",
-                             "cognomeCliente": "Bullone",
-                             "dataOrdine": "2026-11-14T16:10:46.428251",
-                             "emailCliente": "gaspare.zuzzurro@teleport.com",
-                             "httpStatus": null,
+                           "codiceOrdine": "ORD-2026-0008",
+                           "dataOrdine": "2026-12-07T11:05:20.659893",
+                           "id": 8,
+                           "prodotti": null,
+                           "stato": "RICEVUTO",
+                           "totale": 129.0
+                         },
+                         {
+                           "cliente": {
+                             "cap": "20120",
+                             "citta": "Rogoredo",
+                             "cognome": "Vieri",
+                             "email": "bobo.vieri@email.it",
                              "id": 2,
-                             "indirizzoSpedizione": "Via abruzzi, 54",
-                             "nomeCliente": "Zuzzurro",
-                             "prezzoUnitario": 6.49,
-                             "prodotto": "Olive all'ascolana",
-                             "quantita": 72,
-                             "stato": "SPEDITO",
-                             "telefonoCliente": "0237767",
-                             "totale": 467.28000000000003
+                             "indirizzo": "Via Pavia 10",
+                             "nome": "Bobo",
+                             "telefono": "3334254669"
                            },
-                           {
-                             "cap": "20946",
-                             "cittaSpedizione": "Foligno",
-                             "codiceOrdine": "OPcgvxNB1qDJa0sBNB3gKaIAtmZ2Fx",
-                             "cognomeCliente": "Bullone",
-                             "dataOrdine": "2026-11-21T11:47:37.540968",
-                             "emailCliente": "gaspare.blue@teleport.com",
-                             "httpStatus": null,
-                             "id": 3,
-                             "indirizzoSpedizione": "Via abruzzi, 54",
-                             "nomeCliente": "Blue",
-                             "prezzoUnitario": 9.99,
-                             "prodotto": "Pappa al pomodoro",
-                             "quantita": 6,
-                             "stato": "SPEDITO",
-                             "telefonoCliente": "0239967",
-                             "totale": 59.94
-                           },
-                           {
-                             "cap": "20946",
-                             "cittaSpedizione": "Foligno",
-                             "codiceOrdine": "KO06ZMRME3lC5pmDmcvjBhV2P",
-                             "cognomeCliente": "Bullone",
-                             "dataOrdine": "2026-11-21T11:59:06.363907",
-                             "emailCliente": "gaspare.bluet@eleport.com",
-                             "httpStatus": null,
-                             "id": 4,
-                             "indirizzoSpedizione": "Via abruzzi, 54",
-                             "nomeCliente": "Blue",
-                             "prezzoUnitario": 9.99,
-                             "prodotto": "Pappa al pomodoro",
-                             "quantita": 6,
-                             "stato": "SPEDITO",
-                             "telefonoCliente": null,
-                             "totale": 59.94
-                           }
-                         ]
-                         """)
+                           "codiceOrdine": "ORD-2026-0009",
+                           "dataOrdine": "2026-12-07T11:27:37.514184",
+                           "id": 9,
+                           "prodotti": null,
+                           "stato": "RICEVUTO",
+                           "totale": 129.0
+                         }
+                      ]
+                    """)
             ))
     })
     @GetMapping("/ordini/")
@@ -317,32 +240,49 @@ public class OrdineController {
                 .body(ordineResponseList);
     }
 
-    @Operation(summary = "Modifica lo Stato di un ordine")
+    @Operation(summary = "Aggiorna lo stato")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200"
                     , description = "OK"
                     , content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE
                     , schema = @Schema(implementation = PatchStatoResponse.class)
-                    , examples = @ExampleObject("""
+                    , examples = @ExampleObject("""                       
                         {
-                         "cap": "20946",
-                         "cittaSpedizione": "Foligno",
-                         "codiceOrdine": "KO06ZMRME3lC5pmDmcvjBhV2P",
-                         "cognomeCliente": "Bullone",
-                         "dataOrdine": "2026-11-21T11:59:06.363907",
-                         "emailCliente": "gaspare.bluet@eleport.com",
-                         "httpStatus": "200 OK",
-                         "id": 4,
-                         "indirizzoSpedizione": "Via abruzzi, 54",
-                         "nomeCliente": "Blue",
-                         "prezzoUnitario": 9.99,
-                         "prodotto": "Pappa al pomodoro",
-                         "quantita": 6,
-                         "stato": "IN_LAVORAZIONE",
-                         "telefonoCliente": null,
-                         "totale": 59.94
-                       }
+                           "cliente": {
+                             "cap": "20100",
+                             "citta": "Milano",
+                             "cognome": "Pansa",
+                             "email": "giampaolo.pansa@email.it",
+                             "id": 1,
+                             "indirizzo": "Via Roma 10",
+                             "nome": "Giampaolo",
+                             "telefono": "3331234567"
+                           },
+                           "codiceOrdine": "ORD-2026-0008",
+                           "dataOrdine": "2026-12-07T11:05:20.659893",
+                           "id": 8,
+                           "prodotti": [
+                             {
+                               "codice": "221545",
+                               "descrizione": "sono buone",
+                               "disponibile": false,
+                               "id": 3,
+                               "nome": "Olive ascolane",
+                               "prezzo": 51.0
+                             },
+                             {
+                               "codice": "65487972",
+                               "descrizione": "Mr Radar",
+                               "disponibile": true,
+                               "id": 4,
+                               "nome": "Marmellata di Lampone",
+                               "prezzo": 9.0
+                             }
+                           ],
+                           "stato": "IN_LAVORAZIONE",
+                           "totale": 129.0
+                         }
                     """)
             )),
             @ApiResponse(responseCode = "400"
@@ -383,23 +323,12 @@ public class OrdineController {
                     , schema = @Schema(implementation = PatchStatoResponse.class)
                     , examples = @ExampleObject("""
                         {
-                              "cap": null,
-                              "cittaSpedizione": null,
-                              "codiceOrdine": null,
-                              "cognomeCliente": null,
-                              "dataOrdine": null,
-                              "emailCliente": null,
-                              "httpStatus": "409 CONFLICT",
-                              "id": null,
-                              "indirizzoSpedizione": null,
-                              "nomeCliente": null,
-                              "prezzoUnitario": null,
-                              "prodotto": null,
-                              "quantita": null,
-                              "stato": null,
-                              "telefonoCliente": null,
-                              "totale": null
-                            }
+                               "appErrorCode": "Conflict",
+                               "appErrorMessage": "Ordine 8 non modificato, stato non ammesso ",
+                               "httpStatusCode": "409 CONFLICT",
+                               "path": "/api/ordini/8/stato",
+                               "timestamp": "2026-12-07T12:50:56.3364463"
+                             }
                     """)
             ))
     })
@@ -440,4 +369,61 @@ public class OrdineController {
         return ResponseEntity.ok(statisticheStatoResponse);
     }
 
+    @Operation(summary = "Ordini per Cliente")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200"
+                    , description = "OK"
+                    , content = @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE
+                    , schema = @Schema(implementation = GetOrdineResponse.class)
+                    , examples = @ExampleObject("""
+                              "cliente": {
+                              "cap": "20100",
+                              "citta": "Milano",
+                              "cognome": "Pansa",
+                              "email": "giampaolo.pansa@email.it",
+                              "id": 1,
+                              "indirizzo": "Via Roma 10",
+                              "nome": "Giampaolo",
+                              "telefono": "3331234567"
+                            },
+                            "codiceOrdine": "ORD-2026-0008",
+                            "dataOrdine": "2026-12-07T11:05:20.659893",
+                            "id": 8,
+                            "prodotti": [
+                              {
+                                "codice": "221545",
+                                "descrizione": "sono buone",
+                                "disponibile": false,
+                                "id": 3,
+                                "nome": "Olive ascolane",
+                                "prezzo": 51.0
+                              },
+                              {
+                                "codice": "65487972",
+                                "descrizione": "Mr Radar",
+                                "disponibile": true,
+                                "id": 4,
+                                "nome": "Marmellata di Lampone",
+                                "prezzo": 9.0
+                              }
+                            ],
+                            "stato": "RICEVUTO",
+                            "totale": 129.0
+                          }
+                   """)
+            ))
+    })
+    @GetMapping("/ordini/clienti/{clienteId}")
+    public ResponseEntity<List<ListOrdineResponse>> getOrdiniByClienteId(@PathVariable("clienteId") Long clienteId) {
+        List<ListOrdineResponse> ordineResponseList = service.getByClienteId(clienteId)
+                .getBody()
+                .stream()
+                .map(ordineMapper::dtoToResponseList)
+                .collect(Collectors.toList());
+
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(ordineResponseList);
+    }
 }

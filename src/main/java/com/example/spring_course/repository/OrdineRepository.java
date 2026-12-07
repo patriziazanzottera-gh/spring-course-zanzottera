@@ -30,5 +30,13 @@ public interface OrdineRepository extends JpaRepository<OrdineEntity, Long> {
     @Transactional
     @Query(value = "UPDATE ordine SET stato = :stato WHERE id = :id", nativeQuery = true)
     int patchStato(@Param("id")Long id, @Param("stato")String stato);
+
+    @Query(value = """
+                SELECT o.*
+                FROM ordine o
+                WHERE o.cliente_id=:clienteId
+                """, nativeQuery = true)
+    List<OrdineEntity> findByClienteId(@Param("clienteId")Long clienteId);
 }
+
 

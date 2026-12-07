@@ -4,23 +4,33 @@ import com.example.spring_course.exception.AppException;
 import com.example.spring_course.model.CreateOrdineResponse;
 import com.example.spring_course.model.GetOrdineResponse;
 import com.example.spring_course.model.PatchStatoResponse;
+import com.example.spring_course.repository.ClienteRepository;
 import com.example.spring_course.repository.OrdineRepository;
-import com.example.spring_course.repository.model.OrdineEntity;
-import com.example.spring_course.repository.model.Stato;
+import com.example.spring_course.repository.ProdottoRepository;
+import com.example.spring_course.repository.model.*;
 import com.example.spring_course.service.dto.*;
+import com.example.spring_course.service.mapper.ClienteMapper;
 import com.example.spring_course.service.mapper.OrdineMapper;
+import com.example.spring_course.service.mapper.ProdottoMapper;
+import com.example.spring_course.service.mapper.RigaOrdineMapper;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -29,34 +39,55 @@ import java.util.stream.Collectors;
 public class OrdineService {
 
     private final OrdineRepository ordineRepository;
+    private final ProdottoRepository prodottoRepository;
+    private final ClienteRepository clienteRepository;
     private final OrdineMapper ordineMapper;
+    private final RigaOrdineMapper rigaOrdineMapper;
 
-    private static String buildCode() {
-        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-        SecureRandom random = new SecureRandom();
-        int length = 20 + random.nextInt(11);
-        StringBuilder sb = new StringBuilder(length);
-        for (int i = 0; i < length; i++) {
-            sb.append(chars.charAt(random.nextInt(chars.length())));
-        }
-        return sb.toString();
+    private static String buildCode(Long id) {
+        Instant today = Instant.now();
+        int year = today.atZone(ZoneId.systemDefault()).getYear();
+        String id4 = StringUtils.leftPad(""+id, 4,"0");
+        return "ORD-"+year+"-"+id4;
     }
 
+    @Transactional
     public CreateOrdineResponseDTO createOrdine(CreateOrdineRequestDTO ordineRequestDTO) {
-        ordineRepository.findByCodiceOrdine(ordineRequestDTO.getCodiceOrdine()).ifPresent(ordine -> {
-            log.error("Ordine già esistente {}",ordineRequestDTO.getCodiceOrdine());
-            throw new AppException("Ordine " + ordineRequestDTO.getCodiceOrdine() + " già presente",
-                    HttpStatus.CONFLICT
-            );
-        });
 
+        Double totale = 0.0;
         OrdineEntity ordineEntity = ordineMapper.dtoToEntity(ordineRequestDTO);
-        ordineEntity.setCodiceOrdine(buildCode());
         ordineEntity.setStato(Stato.RICEVUTO);
         ordineEntity.setDataOrdine(LocalDateTime.now());
+        ordineEntity.setCodiceOrdine("xx");
+        List<RigaOrdineEntity> righeOrdineEntity = new ArrayList<>();
+        List<ProdottoOrdineRequestDTO> prodottiRequestDTO = ordineRequestDTO.getProdotti();
+        for (ProdottoOrdineRequestDTO prodottoRequestDTO : prodottiRequestDTO) {
+            ProdottoEntity prodottoEntity = prodottoRepository.findByAvalaibleId(prodottoRequestDTO.getProdottoId())
+                    .orElseThrow(() -> new RuntimeException("Prodotto non trovato o non disponibile"));
+            RigaOrdineDTO rigaOrdineDTO = new RigaOrdineDTO(prodottoEntity.getNome(), prodottoRequestDTO.getQuantita(), prodottoEntity.getPrezzo());
+            RigaOrdineEntity rigaOrdineEntity = rigaOrdineMapper.dtoToEntity(rigaOrdineDTO);
+            rigaOrdineEntity.setOrdine(ordineEntity);
+            rigaOrdineEntity.setProdotto(prodottoEntity);
+            righeOrdineEntity.add(rigaOrdineEntity);
+            totale += rigaOrdineEntity.getTotaleRiga();
+        }
+
+        ordineEntity.setRigaOrdine(righeOrdineEntity);
+        ordineEntity.setTotale(totale);
+        ordineEntity.setRigaOrdine(righeOrdineEntity);
+        ClienteEntity cliente = clienteRepository
+                .findById(ordineRequestDTO.getClienteId())
+                .orElseThrow(() ->
+                        new RuntimeException("Cliente non trovato"));
+
+        ordineEntity.setCliente(cliente);
+        ordineEntity = ordineRepository.save(ordineEntity);
+
+        //una volta ottenuto l'id costruisco il codice ordine e lo sovrascrivo
+        ordineEntity.setCodiceOrdine(buildCode(ordineEntity.getId()));
 
         ordineEntity = ordineRepository.save(ordineEntity);
-        log.info("Nessun ordine trovato, lo creo {}",ordineEntity.getId());
+        log.info("Ordine {} creato",ordineEntity.getId());
         CreateOrdineResponse ordineResponse = new CreateOrdineResponse(ordineEntity);
 
         return ordineMapper.responseToDTO(ordineResponse);
@@ -65,7 +96,7 @@ public class OrdineService {
     public GetOrdineResponseDTO getById(Long id) {
 
         OrdineEntity entity = ordineRepository.findById(id).orElseThrow(()->new AppException("Ordine " + id + " non trovato ", HttpStatus.NOT_FOUND));
-        GetOrdineResponse getOrdineResponse = new GetOrdineResponse(entity, HttpStatus.OK);
+        GetOrdineResponse getOrdineResponse = new GetOrdineResponse(entity);
         log.info("Ordine trovato {}",entity.getId());
         return ordineMapper.responseToDTOGet(getOrdineResponse);
     }
@@ -90,7 +121,7 @@ public class OrdineService {
             ResponseEntity.ok(Collections.emptyList());
         }
 
-        log.info("Trovato {}",entities.size() + " ordini");
+        log.info("Trovati {}",entities.size() + " ordini");
         return ResponseEntity.ok(entities.stream()
                 .map(ordineMapper::listOrdineResponseToListOrdineResponseDTO)
                 .collect(Collectors.toList()));
@@ -111,7 +142,7 @@ public class OrdineService {
                 int updated= ordineRepository.patchStato(id, stato);
                 if (updated>=1) {
                     patchStatoResponse = new PatchStatoResponse(entity, Stato.valueOf(stato));
-                    log.info("Ordine trovato {}",entity.getId() + "Nuovo stato: " + stato);
+                    log.info("Ordine trovato {} ",entity.getId() + "Nuovo stato: " + stato);
                 } else {
                     //l'id esiste, controllo già fatto, se mi restituisce 0 è andato male
                     throw new AppException("Ordine " + id + " non modificato, errore interno ", HttpStatus.INTERNAL_SERVER_ERROR);
@@ -135,5 +166,19 @@ public class OrdineService {
                         s.getStato()
                 ))
                 .collect(Collectors.toList());
+    }
+
+    public ResponseEntity<List<ListOrdineResponseDTO>> getByClienteId(Long clienteId) {
+
+        List<OrdineEntity> entities = ordineRepository.findByClienteId(clienteId);
+        if (entities.isEmpty()) {
+            log.info("Nessun Ordine trovato per questo cliente {}", clienteId);
+            ResponseEntity.ok(Collections.emptyList());
+        }
+
+        log.info("Trovati {}",entities.size() + " ordini");
+        return ResponseEntity.ok(entities.stream()
+                .map(ordineMapper::listOrdineResponseToListOrdineResponseDTO)
+                .collect(Collectors.toList()));
     }
 }
