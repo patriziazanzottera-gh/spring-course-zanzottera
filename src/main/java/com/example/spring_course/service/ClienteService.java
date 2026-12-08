@@ -35,6 +35,7 @@ public class ClienteService {
         });
 
         ClienteEntity clienteEntity = clienteMapper.dtoToEntity(clienteRequestDTO);
+
         clienteRepository.save(clienteEntity);
         log.info("Nessun ordine trovato, lo creo {}",clienteEntity.getId());
         return clienteMapper.entityToDTO(clienteEntity);

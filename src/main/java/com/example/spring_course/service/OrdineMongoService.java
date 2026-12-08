@@ -32,7 +32,33 @@ public class OrdineMongoService {
         this.repository = repository;
         this.mapper = mapper;
     }
+  /* la response
 
+          [
+          {
+            "id": "6b1816088e699589107d7e87",
+            "ordineId": 9,
+            "codiceOrdine": "ORD-2026-0009",
+            "username": "admin",
+            "operazione": "CREAZIONE",
+            "statoPrecedente": "",
+            "statoNuovo": "RICEVUTO",
+            "descrizione": "Creato ordine 9",
+            "timestamp": "2026-12-08T15:36:56.014"
+          },
+          {
+            "id": "6b1816208e699589107d7e88",
+            "ordineId": 9,
+            "codiceOrdine": "ORD-2026-0009",
+            "username": "admin",
+            "operazione": "CAMBIO_STATO",
+            "statoPrecedente": "RICEVUTO",
+            "statoNuovo": "IN_LAVORAZIONE",
+            "descrizione": "Creato ordine 9",
+            "timestamp": "2026-12-08T15:37:20.374"
+          }
+        ]
+   */
     public List<DocumentOrdineResponse> storico(Long ordineId) {
 
         List<OrdineDocument> documents = repository.findByOrdineId(ordineId);

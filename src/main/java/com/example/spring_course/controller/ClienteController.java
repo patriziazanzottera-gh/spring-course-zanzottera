@@ -1,7 +1,9 @@
 package com.example.spring_course.controller;
 
+import com.example.spring_course.exception.AppException;
 import com.example.spring_course.model.*;
 import com.example.spring_course.service.ClienteService;
+import com.example.spring_course.service.VerificaCapService;
 import com.example.spring_course.service.dto.CreateClienteResponseDTO;
 import com.example.spring_course.service.dto.GetClienteResponseDTO;
 import com.example.spring_course.service.mapper.ClienteMapper;
@@ -14,6 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -24,6 +27,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api")
@@ -33,6 +37,7 @@ public class ClienteController {
     private static final Logger logger = LoggerFactory.getLogger(ClienteController.class);
     private final ClienteMapper clienteMapper;
     private final ClienteService service;
+    private final VerificaCapService verificaCapService;
 
     @Operation(summary = "Registra un cliente")
     @ApiResponse(responseCode = "201"
@@ -54,9 +59,20 @@ public class ClienteController {
     ))
     @PostMapping("/clienti")
     public ResponseEntity<CreateClienteResponse> createCliente(@Valid @RequestBody CreateClienteRequest clienteRequest) {
+
+        VerificaCapResponse verificaCapResponse = verificaCapService.verificaCap(clienteRequest.getCap());
+        if (!verificaCapResponse.isValido()) {
+            log.error("CAP non valido: {}", clienteRequest.getCap());
+
+            throw new AppException(
+                    "CAP " + clienteRequest.getCap() + " non valido",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
         CreateClienteResponseDTO clienteResponseDTO = service.createCliente(clienteMapper.toRequestDTO(clienteRequest));
         CreateClienteResponse clienteResponse = clienteMapper.dtoToResponse(clienteResponseDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(clienteResponse);
+
     }
 
     @Operation(summary = "Recupera un cliente")
