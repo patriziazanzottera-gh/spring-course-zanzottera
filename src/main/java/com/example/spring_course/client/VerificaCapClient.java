@@ -6,8 +6,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+
+import java.net.SocketTimeoutException;
+import java.net.http.HttpTimeoutException;
 
 @Component
 @RequiredArgsConstructor
@@ -26,12 +30,41 @@ public class VerificaCapClient {
                     .retrieve()
                     .body(VerificaCapResponse.class);
 
+        } catch (ResourceAccessException ex) {
+
+            if (isTimeout(ex)) {
+                throw new AppException(
+                        "Timeout durante la verifica del CAP",
+                        HttpStatus.GATEWAY_TIMEOUT
+                );
+            }
+
+            throw new AppException(
+                    "Servizio esterno non disponibile",
+                    HttpStatus.SERVICE_UNAVAILABLE
+            );
+
         } catch (RestClientException ex) {
-            ex.printStackTrace();
+
             throw new AppException(
                     "Errore nella chiamata al servizio esterno",
                     HttpStatus.INTERNAL_SERVER_ERROR
             );
         }
+    }
+
+    private boolean isTimeout(Throwable ex) {
+        Throwable cause = ex;
+
+        while (cause != null) {
+            if (cause instanceof HttpTimeoutException ||
+                    cause instanceof SocketTimeoutException) {
+                return true;
+            }
+
+            cause = cause.getCause();
+        }
+
+        return false;
     }
 }
