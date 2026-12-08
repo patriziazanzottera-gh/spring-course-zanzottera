@@ -22,6 +22,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -88,9 +90,10 @@ public class OrdineController {
     @PostMapping("/ordini")
     public ResponseEntity<CreateOrdineResponse> createOrdine(@Valid @RequestBody CreateOrdineRequest ordineRequest) {
         CreateOrdineResponseDTO ordineResponseDTO = service.createOrdine(ordineMapper.toRequestDTO(ordineRequest));
-
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
         log.info("Creo il documentoMongo", ordineResponseDTO.getId());
-        mongoService.createDocument(ordineResponseDTO.getId(), Stato.RICEVUTO.name(), "", StatoDocument.CREAZIONE.name());
+        mongoService.createDocument(ordineResponseDTO.getId(), ordineResponseDTO.getCodiceOrdine(), Stato.RICEVUTO.name(), "", StatoDocument.CREAZIONE.name(), username);
         CreateOrdineResponse userResponse = ordineMapper.dtoToResponse(ordineResponseDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(userResponse);
     }
@@ -344,7 +347,8 @@ public class OrdineController {
     })
     @PatchMapping("/ordini/{id}/stato")
     public ResponseEntity<PatchStatoResponse> patchStato(@PathVariable("id") Long id, @RequestBody String stato) {
-
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
         PatchStatoResponseDTO patchStatoResponseDTO = service.patchStato(id, stato);
         PatchStatoResponse patchStatoResponse = ordineMapper.dtoToResponsePatch(patchStatoResponseDTO);
         log.info("Creo il documentoMongo", patchStatoResponseDTO.getId());
@@ -352,7 +356,7 @@ public class OrdineController {
         if (stato.equals(Stato.ANNULLATO.name())) {
             operazione = StatoDocument.ANNULLAMENTO.name();
         }
-        mongoService.createDocument(patchStatoResponseDTO.getId(), stato, patchStatoResponse.getStatoVecchio().name(), operazione);
+        mongoService.createDocument(patchStatoResponseDTO.getId(), patchStatoResponseDTO.getCodiceOrdine(),stato, patchStatoResponse.getStatoVecchio().name(), operazione, username);
         return ResponseEntity.status(HttpStatus.OK).body(patchStatoResponse);
     }
 

@@ -46,15 +46,16 @@ public class OrdineMongoService {
                 .collect(Collectors.toList());
     }
 
-    public DocumentOrdineResponse createDocument(Long ordineId, String statoNuovo, String statoVecchio, String operazione) {
+    public DocumentOrdineResponse createDocument(Long ordineId, String codiceOrdine, String statoNuovo, String statoVecchio, String operazione, String username) {
         OrdineDocument ordineDocument = new OrdineDocument();
         ordineDocument.setOperazione(operazione);
+        ordineDocument.setCodiceOrdine(codiceOrdine);
         ordineDocument.setOrdineId(ordineId);
         ordineDocument.setTimestamp(LocalDateTime.now());
         ordineDocument.setDescrizione("Creato ordine " + ordineId);
         ordineDocument.setStatoNuovo(statoNuovo);
         ordineDocument.setStatoPrecedente(statoVecchio);
-        ordineDocument.setUsername("questaelunga");
+        ordineDocument.setUsername(username);
         repository.save(ordineDocument);
         return mapper.toResponse(ordineDocument);
     }
