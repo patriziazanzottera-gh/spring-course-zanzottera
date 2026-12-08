@@ -1,25 +1,30 @@
 package com.example.spring_course.service;
 
-import com.example.spring_course.model.DocumentOrdineRequest;
+import com.example.spring_course.exception.AppException;
 import com.example.spring_course.model.DocumentOrdineResponse;
 import com.example.spring_course.repository.OrdineMongoRepository;
+import com.example.spring_course.repository.OrdineRepository;
 import com.example.spring_course.repository.model.OrdineDocument;
-import com.example.spring_course.service.dto.GetOrdineResponseDTO;
+import com.example.spring_course.repository.model.OrdineEntity;
+import com.example.spring_course.repository.model.Stato;
+import com.example.spring_course.repository.model.StatoDocument;
+import com.example.spring_course.service.mapper.OrdineMapper;
 import com.example.spring_course.service.mapper.OrdineMongoMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
-import static org.springframework.http.HttpStatus.NOT_FOUND;
-
-
+@Slf4j
 @Service
 public class OrdineMongoService {
 
     private final OrdineMongoRepository repository;
     private final OrdineMongoMapper mapper;
-
 
     public OrdineMongoService(
             OrdineMongoRepository repository,
@@ -28,21 +33,29 @@ public class OrdineMongoService {
         this.mapper = mapper;
     }
 
+    public List<DocumentOrdineResponse> storico(Long ordineId) {
 
-    public DocumentOrdineResponse storico(String id) {
+        List<OrdineDocument> documents = repository.findByOrdineId(ordineId);
+        if (documents.isEmpty()) {
+            log.info("Documento per ordine {} non trovato", ordineId);
+            throw new AppException("Documento per ordine " + ordineId + " non trovato" , HttpStatus.NOT_FOUND);
+        }
+        log.info("Documento per ordine {} trovato", ordineId);
+        return documents.stream()
+                .map(mapper::toResponse)
+                .collect(Collectors.toList());
+    }
 
-        OrdineDocument document = repository.findById(id)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                NOT_FOUND,
-                                "Ordine not found: " +
-                                        id
-                        )
-                );
-
-
-
-        OrdineDocument updated = repository.save(document);
-        return mapper.toResponse(updated);
+    public DocumentOrdineResponse createDocument(Long ordineId, String statoNuovo, String statoVecchio, String operazione) {
+        OrdineDocument ordineDocument = new OrdineDocument();
+        ordineDocument.setOperazione(operazione);
+        ordineDocument.setOrdineId(ordineId);
+        ordineDocument.setTimestamp(LocalDateTime.now());
+        ordineDocument.setDescrizione("Creato ordine " + ordineId);
+        ordineDocument.setStatoNuovo(statoNuovo);
+        ordineDocument.setStatoPrecedente(statoVecchio);
+        ordineDocument.setUsername("questaelunga");
+        repository.save(ordineDocument);
+        return mapper.toResponse(ordineDocument);
     }
 }

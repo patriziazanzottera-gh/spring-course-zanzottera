@@ -89,7 +89,6 @@ public class OrdineService {
         ordineEntity = ordineRepository.save(ordineEntity);
         log.info("Ordine {} creato",ordineEntity.getId());
         CreateOrdineResponse ordineResponse = new CreateOrdineResponse(ordineEntity);
-
         return ordineMapper.responseToDTO(ordineResponse);
     }
 

@@ -2,6 +2,8 @@ package com.example.spring_course.controller;
 
 import com.example.spring_course.model.*;
 import com.example.spring_course.repository.model.Stato;
+import com.example.spring_course.repository.model.StatoDocument;
+import com.example.spring_course.service.OrdineMongoService;
 import com.example.spring_course.service.OrdineService;
 import com.example.spring_course.service.dto.*;
 import com.example.spring_course.service.mapper.OrdineMapper;
@@ -14,16 +16,19 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api")
@@ -33,6 +38,7 @@ public class OrdineController {
     private static final Logger logger = LoggerFactory.getLogger(OrdineController.class);
     private final OrdineMapper ordineMapper;
     private final OrdineService service;
+    private final OrdineMongoService mongoService;
 
     @Operation(summary = "crea un nuovo ordine con uno o più prodotti")
     @ApiResponse(responseCode = "201"
@@ -78,9 +84,13 @@ public class OrdineController {
                  }
             """)
     ))
+    @Transactional
     @PostMapping("/ordini")
     public ResponseEntity<CreateOrdineResponse> createOrdine(@Valid @RequestBody CreateOrdineRequest ordineRequest) {
         CreateOrdineResponseDTO ordineResponseDTO = service.createOrdine(ordineMapper.toRequestDTO(ordineRequest));
+
+        log.info("Creo il documentoMongo", ordineResponseDTO.getId());
+        mongoService.createDocument(ordineResponseDTO.getId(), Stato.RICEVUTO.name(), "", StatoDocument.CREAZIONE.name());
         CreateOrdineResponse userResponse = ordineMapper.dtoToResponse(ordineResponseDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(userResponse);
     }
@@ -337,6 +347,12 @@ public class OrdineController {
 
         PatchStatoResponseDTO patchStatoResponseDTO = service.patchStato(id, stato);
         PatchStatoResponse patchStatoResponse = ordineMapper.dtoToResponsePatch(patchStatoResponseDTO);
+        log.info("Creo il documentoMongo", patchStatoResponseDTO.getId());
+        String operazione = StatoDocument.CAMBIO_STATO.name();
+        if (stato.equals(Stato.ANNULLATO.name())) {
+            operazione = StatoDocument.ANNULLAMENTO.name();
+        }
+        mongoService.createDocument(patchStatoResponseDTO.getId(), stato, patchStatoResponse.getStatoVecchio().name(), operazione);
         return ResponseEntity.status(HttpStatus.OK).body(patchStatoResponse);
     }
 

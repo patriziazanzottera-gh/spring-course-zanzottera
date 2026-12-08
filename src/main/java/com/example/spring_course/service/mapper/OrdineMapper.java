@@ -27,6 +27,7 @@ public abstract class OrdineMapper {
     public abstract ListOrdineResponseDTO listOrdineResponseToListOrdineResponseDTO(OrdineEntity ordineEntity);
     @Mapping(target = "cliente", source = "cliente")
     @Mapping(target = "prodotti", source = "prodotti")
+    @Mapping(source = "statoVecchio", target = "statoVecchio")
     public abstract PatchStatoResponseDTO responseToDTOPatch(PatchStatoResponse patchOrdineResponse);
     public abstract StatisticheStatoResponse dtoToResponseStatistiche(StatisticheStatoResponseDTO statisticheStatoResponseDTO);
 }

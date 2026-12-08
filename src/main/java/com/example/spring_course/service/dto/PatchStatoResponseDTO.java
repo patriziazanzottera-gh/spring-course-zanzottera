@@ -16,6 +16,7 @@ public class PatchStatoResponseDTO {
     private String codiceOrdine;
     private Double totale;
     private Stato stato;
+    private Stato statoVecchio;
     private LocalDateTime dataOrdine;
     private List<GetProdottoResponseDTO> prodotti;
     private GetClienteResponseDTO cliente;

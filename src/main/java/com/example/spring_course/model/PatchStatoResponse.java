@@ -21,6 +21,7 @@ public class PatchStatoResponse {
     private LocalDateTime dataOrdine;
     private Double totale;
     private Stato stato;
+    private Stato statoVecchio;
     private GetClienteResponse cliente;
     private List<GetProdottoResponse> prodotti;
 
@@ -29,7 +30,8 @@ public class PatchStatoResponse {
         this.id=ordineEntity.getId();
         this.codiceOrdine= ordineEntity.getCodiceOrdine();
         this.totale = ordineEntity.getTotale();
-        this.stato = ordineEntity.getStato();;
+        this.stato = ordineEntity.getStato();
+        this.statoVecchio = ordineEntity.getStato();
         this.dataOrdine = ordineEntity.getDataOrdine();
         this.cliente = new GetClienteResponse(ordineEntity.getCliente());
 
@@ -44,6 +46,7 @@ public class PatchStatoResponse {
         this.id=ordineEntity.getId();
         this.totale = ordineEntity.getTotale();
         this.stato = stato;
+        this.statoVecchio = ordineEntity.getStato();
         this.codiceOrdine = ordineEntity.getCodiceOrdine();
         this.dataOrdine = ordineEntity.getDataOrdine();
         this.cliente = new GetClienteResponse(ordineEntity.getCliente());
