@@ -13,8 +13,21 @@ public abstract class ClienteMapper {
     public abstract CreateClienteResponse dtoToResponse (CreateClienteResponseDTO clienteResponseDTO);
     public abstract GetClienteResponse dtoToGetResponse (GetClienteResponseDTO clienteResponseDTO);
     public abstract ClienteEntity dtoToEntity (CreateClienteRequestDTO clienteRequestDTO);
-    public abstract CreateClienteResponseDTO entityToDTO (ClienteEntity clienteEntity);
     public abstract GetClienteResponseDTO entityToDTOGet (ClienteEntity clientEntity);
     public abstract ListClienteResponseDTO listClienteResponseToListClienteResponseDTO(ClienteEntity clienteEntity);
     public abstract ListClienteResponse dtoToResponseList(ListClienteResponseDTO listClienteResponseDTO);
+    public abstract CreateClienteResponseDTO responseToDTO(CreateClienteResponse any);
+
+    public CreateClienteResponseDTO entityToDTO (ClienteEntity clienteEntity) {
+        CreateClienteResponseDTO createClienteResponseDTO = new CreateClienteResponseDTO();
+        createClienteResponseDTO.setCap(clienteEntity.getCap());
+        createClienteResponseDTO.setTelefono(clienteEntity.getTelefono());
+        createClienteResponseDTO.setNome(clienteEntity.getNome());
+        createClienteResponseDTO.setCognome(clienteEntity.getCognome());
+        createClienteResponseDTO.setCitta(clienteEntity.getCitta());
+        createClienteResponseDTO.setIndirizzo(clienteEntity.getIndirizzo());
+        createClienteResponseDTO.setId(clienteEntity.getId());
+        createClienteResponseDTO.setEmail(clienteEntity.getEmail());
+        return  createClienteResponseDTO;
+    }
 }

@@ -15,7 +15,6 @@ import java.net.http.HttpTimeoutException;
 
 @Component
 @RequiredArgsConstructor
-
 public class VerificaCapClient {
 
     private final RestClient restClient;
