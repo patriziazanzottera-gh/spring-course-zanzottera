@@ -1,8 +1,6 @@
 package com.example.spring_course;
 
-
 import com.example.spring_course.client.VerificaCapClient;
-import com.example.spring_course.model.CreateClienteResponse;
 import com.example.spring_course.model.VerificaCapResponse;
 import com.example.spring_course.repository.ClienteRepository;
 import com.example.spring_course.repository.model.ClienteEntity;
