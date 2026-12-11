@@ -11,6 +11,7 @@ public abstract class ClienteMapper {
 
     public abstract CreateClienteRequestDTO toRequestDTO (CreateClienteRequest clienteRequest);
     public abstract CreateClienteResponse dtoToResponse (CreateClienteResponseDTO clienteResponseDTO);
+    public abstract ClienteEntity responseDTOToEntity (GetClienteResponseDTO clienteResponseDTO);
     public abstract GetClienteResponse dtoToGetResponse (GetClienteResponseDTO clienteResponseDTO);
     public abstract ClienteEntity dtoToEntity (CreateClienteRequestDTO clienteRequestDTO);
     public abstract GetClienteResponseDTO entityToDTOGet (ClienteEntity clientEntity);

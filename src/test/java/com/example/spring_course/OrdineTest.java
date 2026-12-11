@@ -1,25 +1,29 @@
 package com.example.spring_course;
 
-import com.example.spring_course.model.VerificaCapResponse;
+import com.example.spring_course.model.CreateOrdineResponse;
+import com.example.spring_course.repository.ClienteRepository;
 import com.example.spring_course.repository.OrdineRepository;
-import com.example.spring_course.repository.model.ClienteEntity;
+import com.example.spring_course.repository.ProdottoRepository;
+import com.example.spring_course.repository.model.*;
 import com.example.spring_course.service.OrdineService;
-import com.example.spring_course.service.dto.CreateClienteRequestDTO;
-import com.example.spring_course.service.dto.CreateClienteResponseDTO;
+import com.example.spring_course.service.dto.*;
 import com.example.spring_course.service.mapper.OrdineMapper;
+import com.example.spring_course.service.mapper.RigaOrdineMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class OrdineTest {
@@ -27,62 +31,87 @@ public class OrdineTest {
     @Mock
     private OrdineRepository ordineRepository;
 
+    @Mock
+    private ClienteRepository clienteRepository;
+
+    @Mock
+    private ProdottoRepository prodottoRepository;
+
     @InjectMocks
     private OrdineService ordineService;
 
     @Mock
     private OrdineMapper ordineMapper;
 
+    @Mock
+    private RigaOrdineMapper rigaOrdineMapper;
+
     @Test
     public void testCreaOrdineCheckTotale() {
-        Long oid = new Random().nextLong();
-        CreateClienteRequestDTO createClienteRequestDTO = new CreateClienteRequestDTO();
-        createClienteRequestDTO.setEmail("cat75.zan@gmail.it");
-        createClienteRequestDTO.setCitta("Legnano");
-        createClienteRequestDTO.setTelefono("3254789415");
-        createClienteRequestDTO.setCap("20025");
-        createClienteRequestDTO.setIndirizzo("Via Genova 56");
-        createClienteRequestDTO.setNome("Nome");
-        createClienteRequestDTO.setCognome("Cognome");
+        Long id = new Random().nextLong();
+        CreateOrdineRequestDTO createOrdineRequestDTO = new CreateOrdineRequestDTO();
+        createOrdineRequestDTO.setClienteId(0L);
 
-      /*  VerificaCapResponse verificaCapResponse = verificaCapClient.verificaCap(createClienteRequestDTO.getCap());
-        assertTrue(verificaCapResponse.isValido());
+        List<ProdottoOrdineRequestDTO> prodottoOrdineRequestDTOList = new ArrayList<>();
+        ProdottoOrdineRequestDTO prodottoOrdineRequestDTO1 = new ProdottoOrdineRequestDTO();
+        prodottoOrdineRequestDTO1.setProdottoId(0L);
+        prodottoOrdineRequestDTO1.setQuantita(1);
+        prodottoOrdineRequestDTOList.add(prodottoOrdineRequestDTO1);
+        ProdottoOrdineRequestDTO prodottoOrdineRequestDTO2 = new ProdottoOrdineRequestDTO();
+        prodottoOrdineRequestDTO2.setProdottoId(1L);
+        prodottoOrdineRequestDTO2.setQuantita(2);
+        prodottoOrdineRequestDTOList.add(prodottoOrdineRequestDTO2);
 
-        when(clienteRepository.findByEmail(anyString())).thenReturn(Optional.empty());
-        when(clienteMapper.dtoToEntity(any(CreateClienteRequestDTO.class)))
+        createOrdineRequestDTO.setProdotti(prodottoOrdineRequestDTOList);
+
+        ProdottoEntity prodotto1 = mock(ProdottoEntity.class);
+        when(prodotto1.getNome()).thenReturn("Marmellata di fragole");
+        when(prodotto1.getPrezzo()).thenReturn(12.1);
+
+        ProdottoEntity prodotto2 = mock(ProdottoEntity.class);
+        when(prodotto2.getNome()).thenReturn("Frullatore aerospaziale");
+        when(prodotto2.getPrezzo()).thenReturn(1587.99);
+
+        when(prodottoRepository.findByAvalaibleId(0L)).thenReturn(Optional.of(prodotto1));
+        when(prodottoRepository.findByAvalaibleId(1L)).thenReturn(Optional.of(prodotto2));
+
+        ClienteEntity cliente = mock(ClienteEntity.class);
+        when(clienteRepository.findById(0L)).thenReturn(Optional.of(cliente));
+
+        when(ordineMapper.dtoToEntity(any(CreateOrdineRequestDTO.class))).thenReturn(new OrdineEntity());
+        when(rigaOrdineMapper.dtoToEntity(any(RigaOrdineDTO.class)))
                 .thenAnswer(invocation -> {
-                    CreateClienteRequestDTO dto = invocation.getArgument(0);
-                    ClienteEntity entity = new ClienteEntity();
-                    entity.setEmail(dto.getEmail());
-                    entity.setNome(dto.getNome());
-                    entity.setIndirizzo(dto.getIndirizzo());
-                    entity.setCognome(dto.getCognome());
-                    entity.setTelefono(dto.getTelefono());
-                    entity.setCap(dto.getCap());
-                    entity.setId(oid);
+                    RigaOrdineDTO dto = invocation.getArgument(0);
+                    Double totaleRiga = dto.getPrezzoUnitario() * dto.getQuantita();
+                    RigaOrdineEntity riga = new RigaOrdineEntity();
+                    riga.setTotaleRiga(totaleRiga);
 
+                    return riga;
+                });
+        when(ordineRepository.save(any(OrdineEntity.class)))
+                .thenAnswer(invocation -> {
+                    OrdineEntity entity = invocation.getArgument(0);
+
+                    if (entity.getId() == null) {
+                        entity.setId(id);
+                    }
                     return entity;
                 });
+        CreateOrdineResponseDTO responseDTO = new CreateOrdineResponseDTO();
 
-        when(clienteRepository.save(any(ClienteEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        doReturn(responseDTO)
+                .when(ordineMapper)
+                .responseToDTO(any(CreateOrdineResponse.class));
 
-        when(clienteMapper.entityToDTO(any(ClienteEntity.class)))
-                .thenAnswer(invocation -> {
-                    ClienteEntity entity = invocation.getArgument(0);
-                    CreateClienteResponseDTO dto = new CreateClienteResponseDTO();
-                    dto.setId(entity.getId());
-                    dto.setEmail(entity.getEmail());
-                    dto.setNome(entity.getNome());
-                    dto.setCognome(entity.getCognome());
-                    dto.setIndirizzo(entity.getIndirizzo());
-                    dto.setTelefono(entity.getTelefono());
-                    dto.setCap(entity.getCap());
-
-                    return dto;
-                });
-        CreateClienteResponseDTO saved = clienteService.createCliente(createClienteRequestDTO);
+        CreateOrdineResponseDTO saved = ordineService.createOrdine(createOrdineRequestDTO);
         assertNotNull(saved);
-        assertEquals(createClienteRequestDTO.getEmail(), saved.getEmail());*/
+        ArgumentCaptor<CreateOrdineResponse> captor = ArgumentCaptor.forClass(CreateOrdineResponse.class);
+        verify(ordineMapper).responseToDTO(captor.capture());
+        CreateOrdineResponse ordineResponse = captor.getValue();
+        assertNotNull(ordineResponse);
+        assertEquals(3188.08, ordineResponse.getTotale());
+        assertEquals(Stato.RICEVUTO, ordineResponse.getStato());
+        assertEquals(id, ordineResponse.getId());
     }
 
 }

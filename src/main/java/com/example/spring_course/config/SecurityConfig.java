@@ -36,6 +36,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers("/api/catalog/products/public/**").permitAll()
+                        .requestMatchers("/api/clienti/**").permitAll()
+                        .requestMatchers("/api/ordini/**").permitAll()
                         .requestMatchers("/api/catalog/products/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/catalog/products/user/**").hasAnyRole("USER", "ADMIN")
                         .anyRequest().authenticated()
@@ -93,7 +95,7 @@ public class SecurityConfig {
     public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
 
         UserDetails user = User.builder()
-                .username("mario")
+                .username("patrizia")
                 .password(passwordEncoder.encode("password123"))
                 .roles("USER")
                 .build();

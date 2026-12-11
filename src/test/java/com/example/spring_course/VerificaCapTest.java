@@ -42,7 +42,7 @@ public class VerificaCapTest {
 
     @Test
     public void testCreaClienteconVerificaCapOK() {
-        Long oid = new Random().nextLong();
+        Long id = new Random().nextLong();
         CreateClienteRequestDTO createClienteRequestDTO = new CreateClienteRequestDTO();
         createClienteRequestDTO.setEmail("cat75.zan@gmail.it");
         createClienteRequestDTO.setCitta("Legnano");
@@ -66,7 +66,7 @@ public class VerificaCapTest {
                     entity.setCognome(dto.getCognome());
                     entity.setTelefono(dto.getTelefono());
                     entity.setCap(dto.getCap());
-                    entity.setId(oid);
+                    entity.setId(id);
 
                     return entity;
                 });
