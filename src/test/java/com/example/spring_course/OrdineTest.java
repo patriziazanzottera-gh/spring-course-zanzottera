@@ -114,4 +114,123 @@ public class OrdineTest {
         assertEquals(id, ordineResponse.getId());
     }
 
+    @Test
+    public void checkCreateOrdineNoCliente() {
+
+        CreateOrdineRequestDTO createOrdineRequestDTO = new CreateOrdineRequestDTO();
+
+        List<ProdottoOrdineRequestDTO> prodottoOrdineRequestDTOList = new ArrayList<>();
+        ProdottoOrdineRequestDTO prodottoOrdineRequestDTO1 = new ProdottoOrdineRequestDTO();
+        prodottoOrdineRequestDTO1.setProdottoId(0L);
+        prodottoOrdineRequestDTO1.setQuantita(1);
+        prodottoOrdineRequestDTOList.add(prodottoOrdineRequestDTO1);
+
+        ProdottoOrdineRequestDTO prodottoOrdineRequestDTO2 = new ProdottoOrdineRequestDTO();
+        prodottoOrdineRequestDTO2.setProdottoId(1L);
+        prodottoOrdineRequestDTO2.setQuantita(2);
+        prodottoOrdineRequestDTOList.add(prodottoOrdineRequestDTO2);
+
+        createOrdineRequestDTO.setProdotti(prodottoOrdineRequestDTOList);
+        when(ordineMapper.dtoToEntity(any(CreateOrdineRequestDTO.class))).thenReturn(new OrdineEntity());
+        when(rigaOrdineMapper.dtoToEntity(any(RigaOrdineDTO.class)))
+                .thenAnswer(invocation -> {
+                    RigaOrdineDTO dto = invocation.getArgument(0);
+
+                    Double totaleRiga = dto.getPrezzoUnitario() * dto.getQuantita();
+                    RigaOrdineEntity riga = new RigaOrdineEntity();
+                    riga.setTotaleRiga(totaleRiga);
+
+                    return riga;
+                });
+
+        Long clienteId = 100L;
+        ProdottoEntity prodotto1 = new ProdottoEntity();
+        prodotto1.setNome("Marmellata di fragole");
+        prodotto1.setPrezzo(1.20);
+
+        ProdottoEntity prodotto2 = new ProdottoEntity();
+        prodotto2.setNome("Aciugamario");
+        prodotto2.setPrezzo(66.6);
+
+        when(prodottoRepository.findByAvalaibleId(0L)).thenReturn(Optional.of(prodotto1));
+        when(prodottoRepository.findByAvalaibleId(1L)).thenReturn(Optional.of(prodotto2));
+
+        when(clienteRepository.findById(clienteId)).thenReturn(Optional.empty());
+
+        createOrdineRequestDTO.setClienteId(clienteId);
+        RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> ordineService.createOrdine(createOrdineRequestDTO)
+        );
+        verify(clienteRepository).findById(clienteId);
+        verify(ordineRepository, never()).save(any());
+    }
+
+    @Test
+    public void checkCreateOrdineNoProdotto() {
+
+        CreateOrdineRequestDTO createOrdineRequestDTO = new CreateOrdineRequestDTO();
+
+        List<ProdottoOrdineRequestDTO> prodottoOrdineRequestDTOList = new ArrayList<>();
+        ProdottoOrdineRequestDTO prodottoOrdineRequestDTO1 = new ProdottoOrdineRequestDTO();
+        prodottoOrdineRequestDTO1.setProdottoId(0L);
+        prodottoOrdineRequestDTO1.setQuantita(1);
+        prodottoOrdineRequestDTOList.add(prodottoOrdineRequestDTO1);
+
+        ProdottoOrdineRequestDTO prodottoOrdineRequestDTO2 = new ProdottoOrdineRequestDTO();
+        prodottoOrdineRequestDTO2.setProdottoId(1L);
+        prodottoOrdineRequestDTO2.setQuantita(2);
+        prodottoOrdineRequestDTOList.add(prodottoOrdineRequestDTO2);
+
+        createOrdineRequestDTO.setProdotti(prodottoOrdineRequestDTOList);
+        when(ordineMapper.dtoToEntity(any(CreateOrdineRequestDTO.class))).thenReturn(new OrdineEntity());
+        when(rigaOrdineMapper.dtoToEntity(any(RigaOrdineDTO.class)))
+                .thenAnswer(invocation -> {
+                    RigaOrdineDTO dto = invocation.getArgument(0);
+
+                    Double totaleRiga = dto.getPrezzoUnitario() * dto.getQuantita();
+                    RigaOrdineEntity riga = new RigaOrdineEntity();
+                    riga.setTotaleRiga(totaleRiga);
+
+                    return riga;
+                });
+
+        Long clienteId = 100L;
+        ProdottoEntity prodotto1 = new ProdottoEntity();
+        prodotto1.setNome("Marmellata di fragole");
+        prodotto1.setPrezzo(1.20);
+
+        //non serve perchè ho deciso che non esiste
+        /*
+        ProdottoEntity prodotto2 = new ProdottoEntity();
+        prodotto2.setNome("Aciugamario");
+        prodotto2.setPrezzo(66.6);
+        */
+        when(prodottoRepository.findByAvalaibleId(0L)).thenReturn(Optional.of(prodotto1));
+        when(prodottoRepository.findByAvalaibleId(1L)).thenReturn(Optional.empty());
+
+        //inutile , già ci spacchiamo
+        /*
+        ClienteEntity cliente = new ClienteEntity();
+        cliente.setCap("20025");
+        cliente.setCitta("Legnano");
+        cliente.setNome("Gino");
+        cliente.setCognome("Bramieri");
+        cliente.setIndirizzo("Via Ariosto 5");
+        cliente.setTelefono("33355577744");
+        when(clienteRepository.findById(clienteId)).thenReturn(Optional.of(cliente));
+*/
+        createOrdineRequestDTO.setClienteId(clienteId);
+        RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> ordineService.createOrdine(createOrdineRequestDTO)
+        );
+        assertEquals(
+                "Prodotto non trovato o non disponibile",
+                exception.getMessage()
+        );
+        verify(prodottoRepository).findByAvalaibleId(1L);
+        verify(ordineRepository, never()).save(any());
+    }
+
 }
