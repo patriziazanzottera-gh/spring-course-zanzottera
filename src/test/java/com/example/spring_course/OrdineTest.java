@@ -18,6 +18,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -275,14 +276,12 @@ public class OrdineTest {
                 () -> ordineService.getById(idOrdine)
         );
         assertNotNull(exception);
-
         verify(ordineRepository).findById(idOrdine);
-
         verifyNoInteractions(ordineMapper);
     }
 
     @Test
-    public void patchStatoNotAllowed() {
+    public void testPatchStatoNotAllowed() {
         Long idOrdine = 1L;
         OrdineEntity ordine = new OrdineEntity();
         ordine.setId(idOrdine);
@@ -298,5 +297,45 @@ public class OrdineTest {
         assertNotNull(exception);
         assertEquals("Ordine " + idOrdine + " non modificato, stato non ammesso ", exception.getMessage() );
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode() );
+    }
+
+    @Test
+    public void testGetOrdiniByCliente() {
+        Long idOrdine = 1L;
+        Long idCliente = 100L;
+        OrdineEntity ordine = new OrdineEntity();
+        ordine.setId(idOrdine);
+        ordine.setStato(Stato.SPEDITO);
+        ordine.setRigaOrdine(new ArrayList<RigaOrdineEntity>());
+
+        ClienteEntity cliente = new ClienteEntity();
+
+        cliente.setId(idCliente);
+        cliente.setNome("Gino");
+        cliente.setCognome("Bramieri");
+        ordine.setCliente(cliente);
+        when(ordineRepository.findByClienteId(idCliente)).thenReturn(List.of(ordine));
+
+        GetClienteResponseDTO clienteDTO = new GetClienteResponseDTO();
+        clienteDTO.setId(idCliente);
+        clienteDTO.setNome("Gino");
+        clienteDTO.setCognome("Bramieri");
+
+        ListOrdineResponseDTO ordineDTO = new ListOrdineResponseDTO();
+        ordineDTO.setCliente(clienteDTO);
+        ordineDTO.setId(idOrdine);
+
+        when(ordineMapper.listOrdineResponseToListOrdineResponseDTO(any(OrdineEntity.class)))
+                .thenReturn(ordineDTO);
+
+        ResponseEntity<List<ListOrdineResponseDTO>> ordiniResponseDTO = ordineService.getByClienteId(idCliente);
+
+        assertNotNull(ordiniResponseDTO);
+        assertEquals(HttpStatus.OK, ordiniResponseDTO.getStatusCode());
+
+        assertNotNull(ordiniResponseDTO.getBody());
+        assertEquals(1, ordiniResponseDTO.getBody().size());
+        assertNotNull(ordiniResponseDTO.getBody().get(0).getCliente());
+        assertEquals(idCliente, ordiniResponseDTO.getBody().get(0).getCliente().getId());
     }
 }
