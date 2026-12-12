@@ -1,5 +1,6 @@
 package com.example.spring_course;
 
+import com.example.spring_course.exception.AppException;
 import com.example.spring_course.model.CreateOrdineResponse;
 import com.example.spring_course.model.GetOrdineResponse;
 import com.example.spring_course.repository.ClienteRepository;
@@ -16,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -226,10 +228,7 @@ public class OrdineTest {
                 RuntimeException.class,
                 () -> ordineService.createOrdine(createOrdineRequestDTO)
         );
-        assertEquals(
-                "Prodotto non trovato o non disponibile",
-                exception.getMessage()
-        );
+        assertEquals("Prodotto non trovato o non disponibile", exception.getMessage());
         verify(prodottoRepository).findByAvalaibleId(1L);
         verify(ordineRepository, never()).save(any());
     }
@@ -280,5 +279,24 @@ public class OrdineTest {
         verify(ordineRepository).findById(idOrdine);
 
         verifyNoInteractions(ordineMapper);
+    }
+
+    @Test
+    public void patchStatoNotAllowed() {
+        Long idOrdine = 1L;
+        OrdineEntity ordine = new OrdineEntity();
+        ordine.setId(idOrdine);
+        ordine.setStato(Stato.SPEDITO);
+        ordine.setRigaOrdine(new ArrayList<RigaOrdineEntity>());
+
+        when(ordineRepository.findById(idOrdine)).thenReturn(Optional.of(ordine));
+
+        AppException exception = assertThrows(
+                AppException.class,
+                () -> ordineService.patchStato(idOrdine, Stato.IN_LAVORAZIONE.name())
+        );
+        assertNotNull(exception);
+        assertEquals("Ordine " + idOrdine + " non modificato, stato non ammesso ", exception.getMessage() );
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode() );
     }
 }
