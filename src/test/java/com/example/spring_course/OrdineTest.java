@@ -1,6 +1,7 @@
 package com.example.spring_course;
 
 import com.example.spring_course.model.CreateOrdineResponse;
+import com.example.spring_course.model.GetOrdineResponse;
 import com.example.spring_course.repository.ClienteRepository;
 import com.example.spring_course.repository.OrdineRepository;
 import com.example.spring_course.repository.ProdottoRepository;
@@ -233,4 +234,51 @@ public class OrdineTest {
         verify(ordineRepository, never()).save(any());
     }
 
+    @Test
+    public void getExistingOrdine() {
+        Long idOrdine = 1L;
+        OrdineEntity ordine = new OrdineEntity();
+        ordine.setId(idOrdine);
+
+        ClienteEntity cliente = new ClienteEntity();
+
+        cliente.setId(10L);
+        cliente.setNome("Gino");
+        cliente.setCognome("Bramieri");
+
+        ordine.setCliente(cliente);
+        ordine.setRigaOrdine(new ArrayList<>());
+        when(ordineRepository.findById(idOrdine)).thenReturn(Optional.of(ordine));
+
+        GetOrdineResponseDTO responseDTO = new GetOrdineResponseDTO();
+        when(ordineMapper.responseToDTOGet(any(GetOrdineResponse.class)))
+                .thenReturn(responseDTO);
+
+        GetOrdineResponseDTO result = ordineService.getById(idOrdine);
+        assertNotNull(result);
+        assertSame(responseDTO, result);
+
+        verify(ordineRepository).findById(idOrdine);
+
+        verify(ordineMapper).responseToDTOGet(any(GetOrdineResponse.class));
+    }
+
+    @Test
+    public void getNotExistingOrdine() {
+        Long idOrdine = 1L;
+        OrdineEntity ordine = new OrdineEntity();
+        ordine.setId(idOrdine);
+
+        when(ordineRepository.findById(idOrdine)).thenReturn(Optional.empty());
+
+        RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> ordineService.getById(idOrdine)
+        );
+        assertNotNull(exception);
+
+        verify(ordineRepository).findById(idOrdine);
+
+        verifyNoInteractions(ordineMapper);
+    }
 }
