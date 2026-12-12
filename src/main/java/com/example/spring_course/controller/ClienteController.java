@@ -60,7 +60,7 @@ public class ClienteController {
     @PostMapping("/clienti")
     public ResponseEntity<CreateClienteResponse> createCliente(@Valid @RequestBody CreateClienteRequest clienteRequest) {
 
-        /*VerificaCapResponse verificaCapResponse = verificaCapService.verificaCap(clienteRequest.getCap());
+        VerificaCapResponse verificaCapResponse = verificaCapService.verificaCap(clienteRequest.getCap());
         if (!verificaCapResponse.isValido()) {
             log.error("CAP non valido: {}", clienteRequest.getCap());
 
@@ -68,7 +68,7 @@ public class ClienteController {
                     "CAP " + clienteRequest.getCap() + " non valido",
                     HttpStatus.BAD_REQUEST
             );
-        }*/
+        }
         CreateClienteResponseDTO clienteResponseDTO = service.createCliente(clienteMapper.toRequestDTO(clienteRequest));
         CreateClienteResponse clienteResponse = clienteMapper.dtoToResponse(clienteResponseDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(clienteResponse);

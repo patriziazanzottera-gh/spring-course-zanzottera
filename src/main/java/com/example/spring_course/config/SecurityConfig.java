@@ -34,31 +34,29 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers("/api/auth/register").permitAll()
                         .requestMatchers("/api/catalog/products/public/**").permitAll()
                         .requestMatchers("/api/clienti/**").permitAll()
                         .requestMatchers("/api/ordini/**").permitAll()
+                        .requestMatchers("/api/prodotti/**").permitAll()
                         .requestMatchers("/api/catalog/products/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/catalog/products/user/**").hasAnyRole("USER", "ADMIN")
+                        //seconda parte esercitazione
+                        .requestMatchers("/api/auth/me").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/api/user/ordini").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/api/admin/ordini/**").hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(
                         org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
                 .requestCache(cache -> cache.disable())
-                .oauth2ResourceServer(resource -> resource.jwt(jwt -> jwt
-                        .jwtAuthenticationConverter(jwtAuthenticationConverter())));
-
+                .httpBasic(Customizer.withDefaults());
 
         return http.build();
     }
 
-    @Bean
-    public org.springframework.security.authentication.AuthenticationManager authenticationManager(
-            UserDetailsService users, PasswordEncoder encoder) {
-        var provider = new org.springframework.security.authentication.dao.DaoAuthenticationProvider(users);
-        provider.setPasswordEncoder(encoder);
-        return new org.springframework.security.authentication.ProviderManager(provider);
-    }
+
 
     @Bean
     public org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter jwtAuthenticationConverter() {

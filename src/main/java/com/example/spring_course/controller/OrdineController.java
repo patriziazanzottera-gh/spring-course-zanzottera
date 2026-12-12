@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/user")
 @Tag(name="OrdineController", description = "Controller per CRUD sull' ordine")
 public class OrdineController {
 
@@ -90,8 +90,8 @@ public class OrdineController {
     @PostMapping("/ordini")
     public ResponseEntity<CreateOrdineResponse> createOrdine(@Valid @RequestBody CreateOrdineRequest ordineRequest) {
         CreateOrdineResponseDTO ordineResponseDTO = service.createOrdine(ordineMapper.toRequestDTO(ordineRequest));
-        //Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-       // String username = authentication.getName();
+       // Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        //String username = authentication.getName();
         //log.info("Creo il documentoMongo", ordineResponseDTO.getId());
         //mongoService.createDocument(ordineResponseDTO.getId(), ordineResponseDTO.getCodiceOrdine(), Stato.RICEVUTO.name(), "", StatoDocument.CREAZIONE.name(), username);
         CreateOrdineResponse userResponse = ordineMapper.dtoToResponse(ordineResponseDTO);
