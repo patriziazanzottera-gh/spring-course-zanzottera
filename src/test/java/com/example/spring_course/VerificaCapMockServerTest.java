@@ -1,6 +1,7 @@
 package com.example.spring_course;
 
 import com.example.spring_course.client.VerificaCapClient;
+import com.example.spring_course.exception.AppException;
 import com.example.spring_course.model.VerificaCapResponse;
 import com.example.spring_course.repository.ClienteRepository;
 import com.example.spring_course.repository.model.ClienteEntity;
@@ -19,7 +20,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockserver.integration.ClientAndServer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.client.RestClient;
 
 import java.util.Optional;
 import java.util.Random;
@@ -72,7 +76,6 @@ public class VerificaCapMockServerTest {
                 );
 
         VerificaCapResponse result = verificaCapClient.verificaCap("20025");
-
         assertNotNull(result);
         assertTrue(result.isValido());
     }
@@ -93,10 +96,80 @@ public class VerificaCapMockServerTest {
                                 .withHeader("Content-Type", "application/json")
                                 .withBody("{\"valido\":false}")
                 );
-
         VerificaCapResponse result = verificaCapClient.verificaCap("00000");
-
         assertNotNull(result);
         assertFalse(result.isValido());
+    }
+
+    @Test
+    public void testInternalServerError() {
+
+        RestClient restClient = RestClient.builder()
+                .baseUrl("http://localhost:9999")
+                .build();
+
+        VerificaCapClient client = new VerificaCapClient(restClient);
+        AppException exception = assertThrows(
+                AppException.class,
+                () -> client.verificaCap("00000")
+        );
+
+        assertEquals(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                exception.getStatusCode()
+        );
+    }
+
+    /*
+    in bruno
+    http://localhost:1080/mockserver/expectation
+        {
+      "httpRequest": {
+        "method": "GET",
+        "path": "/api/indirizzi/verifica",
+        "queryStringParameters": {
+          "cap": ["20027"]
+        }
+      },
+      "httpResponse": {
+        "statusCode": 200,
+        "headers": {
+          "Content-Type": ["application/json"]
+        },
+        "body": {
+          "cap": "20027",
+          "comune": "",
+          "valido": true
+        },
+         "delay": {
+          "timeUnit": "SECONDS",
+          "value": 10
+        }
+      }
+    }
+     */
+    @Test
+    public void testVerificaCapTimeout() {
+
+        SimpleClientHttpRequestFactory factory =
+                new SimpleClientHttpRequestFactory();
+
+        factory.setConnectTimeout(2000);
+        factory.setReadTimeout(3000);
+
+        RestClient restClient = RestClient.builder()
+                .baseUrl("http://localhost:1080")
+                .requestFactory(factory)
+                .build();
+
+        VerificaCapClient client = new VerificaCapClient(restClient);
+        AppException exception = assertThrows(
+                AppException.class,
+                () -> client.verificaCap("20027")
+        );
+        assertEquals(
+                HttpStatus.GATEWAY_TIMEOUT,
+                exception.getStatusCode()
+        );
     }
 }

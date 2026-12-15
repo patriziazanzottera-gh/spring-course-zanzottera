@@ -3,6 +3,7 @@ package com.example.spring_course.client;
 import com.example.spring_course.exception.AppException;
 import com.example.spring_course.model.VerificaCapResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
