@@ -37,6 +37,15 @@ public interface OrdineRepository extends JpaRepository<OrdineEntity, Long> {
                 WHERE o.cliente_id=:clienteId
                 """, nativeQuery = true)
     List<OrdineEntity> findByClienteId(@Param("clienteId")Long clienteId);
+
+    @Query("""
+    SELECT o FROM OrdineEntity o
+    LEFT JOIN FETCH o.rigaOrdine
+    WHERE o.codiceOrdine = :codiceOrdine
+    """)
+    Optional<OrdineEntity> findByCodiceOrdineWithRighe(
+            @Param("codiceOrdine") String codiceOrdine
+    );
 }
 
 

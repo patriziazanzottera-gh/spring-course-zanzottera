@@ -1,14 +1,16 @@
 package com.example.spring_course;
 
 import com.example.spring_course.model.CreateOrdineRequest;
-import com.example.spring_course.model.GetClienteResponse;
 import com.example.spring_course.model.ProdottoOrdineRequest;
 import com.example.spring_course.repository.ClienteRepository;
 import com.example.spring_course.repository.OrdineMongoRepository;
+import com.example.spring_course.repository.OrdineRepository;
 import com.example.spring_course.repository.ProdottoRepository;
 import com.example.spring_course.repository.model.ClienteEntity;
 import com.example.spring_course.repository.model.OrdineDocument;
+import com.example.spring_course.repository.model.OrdineEntity;
 import com.example.spring_course.repository.model.ProdottoEntity;
+import com.example.spring_course.service.dto.CreateOrdineResponseDTO;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +35,9 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
     private OrdineMongoRepository repository;
 
     @Autowired
+    private OrdineRepository ordineRepository;
+
+    @Autowired
     private ClienteRepository clienteRepository;
 
     @Autowired
@@ -49,7 +54,6 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
 
     @Test
     void testCreateOrdine() {
-
 
         ClienteEntity cliente = new ClienteEntity();
         cliente.setCap("20025");
@@ -107,17 +111,23 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
         TestRestTemplate authenticatedTemplate =
                 testRestTemplate.withBasicAuth("patrizia", "password123");
 
-        ResponseEntity<String> response = authenticatedTemplate .postForEntity("/api/user/ordini", request, String.class);
-        assertTrue(response.getStatusCode().is2xxSuccessful());
-        assertNotNull(response.getBody());
+        ResponseEntity<CreateOrdineResponseDTO> ordineResponseDTO = authenticatedTemplate.postForEntity("/api/user/ordini", request, CreateOrdineResponseDTO.class);
+        assertTrue(ordineResponseDTO.getStatusCode().is2xxSuccessful());
+        assertNotNull(ordineResponseDTO.getBody());
+        OrdineEntity ordine = ordineRepository.findByCodiceOrdineWithRighe(ordineResponseDTO.getBody().getCodiceOrdine())
+                .stream()
+                .findFirst()
+                .orElseThrow();
 
-        OrdineDocument ordine = repository.findAll()
+        assertEquals(2,ordine.getRigaOrdine().size());
+
+        OrdineDocument ordineDocument = repository.findAll()
                 .stream()
                 .filter( p -> p.getCodiceOrdine().startsWith("ORD-2026"))
                 .findFirst()
                 .orElseThrow();
 
-        assertNotNull(ordine.getId());
+        assertNotNull(ordineDocument.getId());
 
     }
 
