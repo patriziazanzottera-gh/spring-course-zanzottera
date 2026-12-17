@@ -1,0 +1,141 @@
+package com.example.spring_course;
+
+import com.example.spring_course.model.CreateOrdineRequest;
+import com.example.spring_course.model.GetClienteResponse;
+import com.example.spring_course.model.ProdottoOrdineRequest;
+import com.example.spring_course.repository.ClienteRepository;
+import com.example.spring_course.repository.OrdineMongoRepository;
+import com.example.spring_course.repository.ProdottoRepository;
+import com.example.spring_course.repository.model.ClienteEntity;
+import com.example.spring_course.repository.model.OrdineDocument;
+import com.example.spring_course.repository.model.ProdottoEntity;
+import org.bson.Document;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@ActiveProfiles({"test", "mongo"})
+public class OrdineIntegrationTest extends AbstractIntegrationTest{
+
+    @Autowired
+    private TestRestTemplate testRestTemplate;
+
+    @Autowired
+    private OrdineMongoRepository repository;
+
+    @Autowired
+    private ClienteRepository clienteRepository;
+
+    @Autowired
+    private ProdottoRepository prodottoRepository;
+
+    @Autowired
+    private MongoTemplate mongoTemplate;
+
+    @BeforeEach
+    void setUp() {
+        repository.deleteAll();
+        clienteRepository.deleteAll();
+    }
+
+    @Test
+    void testCreateOrdine() {
+
+
+        ClienteEntity cliente = new ClienteEntity();
+        cliente.setCap("20025");
+        cliente.setCitta("Legnano");
+        cliente.setCognome("Blu");
+        cliente.setEmail("sciocca.ragazza@emil.it");
+        cliente.setNome("Ciano");
+        cliente.setTelefono("3204517899");
+        cliente.setIndirizzo("Via Foresta 7");
+        cliente = clienteRepository.save(cliente);
+
+        List<ProdottoEntity> prodottoOrdineList = new ArrayList<ProdottoEntity>();
+        ProdottoEntity prodottoUno = new ProdottoEntity();
+        prodottoUno.setNome("Prodotto Uno");
+        prodottoUno.setPrezzo(1.1);
+        prodottoUno.setCodice("001");
+        prodottoUno.setDescrizione("Prodotto Uno");
+        prodottoUno.setDisponibile(true);
+
+        prodottoRepository.save(prodottoUno);
+        prodottoOrdineList.add(prodottoUno);
+
+        ProdottoEntity prodottoDue = new ProdottoEntity();
+        prodottoDue.setNome("Prodotto Due");
+        prodottoDue.setPrezzo(2.2);
+        prodottoDue.setCodice("002");
+        prodottoDue.setDescrizione("Prodotto Due");
+        prodottoDue.setDisponibile(true);
+        prodottoRepository.save(prodottoDue);
+        prodottoOrdineList.add(prodottoDue);
+
+        List<ProdottoOrdineRequest> prodottiOrdine = new ArrayList<>();
+
+        ProdottoOrdineRequest prodottoUnoRequest =
+                new ProdottoOrdineRequest();
+
+        prodottoUnoRequest.setProdottoId(prodottoUno.getId());
+        prodottoUnoRequest.setQuantita(5);
+
+        prodottiOrdine.add(prodottoUnoRequest);
+
+        ProdottoOrdineRequest prodottoDueRequest =
+                new ProdottoOrdineRequest();
+
+        prodottoDueRequest.setProdottoId(prodottoDue.getId());
+        prodottoDueRequest.setQuantita(3);
+
+        prodottiOrdine.add(prodottoDueRequest);
+
+        CreateOrdineRequest request = new CreateOrdineRequest(
+            cliente.getId(),
+            prodottiOrdine
+        );
+
+        TestRestTemplate authenticatedTemplate =
+                testRestTemplate.withBasicAuth("patrizia", "password123");
+
+        ResponseEntity<String> response = authenticatedTemplate .postForEntity("/api/user/ordini", request, String.class);
+        assertTrue(response.getStatusCode().is2xxSuccessful());
+        assertNotNull(response.getBody());
+
+        OrdineDocument ordine = repository.findAll()
+                .stream()
+                .filter( p -> p.getCodiceOrdine().startsWith("ORD-2026"))
+                .findFirst()
+                .orElseThrow();
+
+        assertNotNull(ordine.getId());
+
+    }
+
+    @Test
+    void testMongoConnection() {
+        System.out.println("MONGO RUNNING: " + mongo.isRunning());
+        System.out.println("MONGO URI: " + mongo.getReplicaSetUrl());
+
+        try {
+            Document result = mongoTemplate.executeCommand(
+                    new Document("ping", 1)
+            );
+
+            System.out.println("MONGO PING: " + result);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Connessione MongoDB fallita", e);
+        }
+    }
+}

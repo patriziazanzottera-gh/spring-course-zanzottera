@@ -38,7 +38,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/catalog/products/public/**").permitAll()
                         .requestMatchers("/api/clienti/**").permitAll()
                         .requestMatchers("/api/ordini/**").permitAll()
-                        .requestMatchers("/api/prodotti/**").permitAll()
+                        .requestMatchers("/api/user/ordini/**").permitAll()
                         .requestMatchers("/api/catalog/products/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/catalog/products/user/**").hasAnyRole("USER", "ADMIN")
                         //seconda parte esercitazione
