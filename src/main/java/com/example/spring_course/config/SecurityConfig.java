@@ -3,6 +3,7 @@ package com.example.spring_course.config;
 import com.example.spring_course.repository.UserAccountRepository;
 import com.example.spring_course.repository.model.UserAccount;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -55,8 +56,6 @@ public class SecurityConfig {
         return http.build();
     }
 
-
-
     @Bean
     public org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter jwtAuthenticationConverter() {
         var roles = new org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter();
@@ -89,17 +88,21 @@ public class SecurityConfig {
     }
 
     @Bean
-    public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
+    public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder,
+         @Value("${app.security.user.username}") String userUsername,
+         @Value("${app.security.user.password}") String userPassword,
+         @Value("${app.security.admin.username}") String adminUsername,
+         @Value("${app.security.admin.password}") String adminPassword) {
 
         UserDetails user = User.builder()
-                .username("patrizia")
-                .password(passwordEncoder.encode("password123"))
+                .username(userUsername)
+                .password(passwordEncoder.encode(userPassword))
                 .roles("USER")
                 .build();
 
         UserDetails admin = User.builder()
-                .username("admin")
-                .password(passwordEncoder.encode("admin123"))
+                .username(adminUsername)
+                .password(passwordEncoder.encode(adminPassword))
                 .roles("ADMIN")
                 .build();
 
