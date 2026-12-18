@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/user")
 @Tag(name="ClienteController", description = "Controller per CRUD sul cliente")
 public class ClienteController {
 
@@ -59,8 +59,9 @@ public class ClienteController {
     ))
     @PostMapping("/clienti")
     public ResponseEntity<CreateClienteResponse> createCliente(@Valid @RequestBody CreateClienteRequest clienteRequest) {
-
-        VerificaCapResponse verificaCapResponse = verificaCapService.verificaCap(clienteRequest.getCap());
+        log.info("sono nel controller " +verificaCapService);
+        /*VerificaCapResponse verificaCapResponse = verificaCapService.verificaCap(clienteRequest.getCap());
+        log.info("Risposta verifica CAP: {}", verificaCapResponse);
         if (!verificaCapResponse.isValido()) {
             log.error("CAP non valido: {}", clienteRequest.getCap());
 
@@ -68,11 +69,27 @@ public class ClienteController {
                     "CAP " + clienteRequest.getCap() + " non valido",
                     HttpStatus.BAD_REQUEST
             );
-        }
-        CreateClienteResponseDTO clienteResponseDTO = service.createCliente(clienteMapper.toRequestDTO(clienteRequest));
-        CreateClienteResponse clienteResponse = clienteMapper.dtoToResponse(clienteResponseDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(clienteResponse);
+        }*/
 
+        try {
+            log.info("CAP da verificare: {}", clienteRequest.getCap());
+
+            VerificaCapResponse verificaCapResponse =
+                    verificaCapService.verificaCap(clienteRequest.getCap());
+
+            log.info("Risposta verifica CAP: {}", verificaCapResponse);
+
+        } catch (Exception e) {
+            log.error("ERRORE DURANTE VERIFICA CAP", e);
+            throw e;
+        }
+
+        log.debug("Sono nel CONTROLLER CLIENTE verifica cap ok");
+        CreateClienteResponseDTO clienteResponseDTO = service.createCliente(clienteMapper.toRequestDTO(clienteRequest));
+        log.debug("Sono nel CONTROLLER CLIENTE - mapper dto ok");
+        CreateClienteResponse clienteResponse = clienteMapper.dtoToResponse(clienteResponseDTO);
+        log.debug("Sono nel CONTROLLER CLIENTE - mapper da dto ok");
+        return ResponseEntity.status(HttpStatus.CREATED).body(clienteResponse);
     }
 
     @Operation(summary = "Recupera un cliente")

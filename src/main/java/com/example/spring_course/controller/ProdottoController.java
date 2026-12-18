@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/user")
 @Tag(name="ProdottoController", description = "Controller per CRUD sul prodotto")
 public class ProdottoController {
 

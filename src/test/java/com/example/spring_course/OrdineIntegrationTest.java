@@ -2,6 +2,7 @@ package com.example.spring_course;
 
 import com.example.spring_course.model.CreateClienteRequest;
 import com.example.spring_course.model.CreateOrdineRequest;
+import com.example.spring_course.model.CreateProdottoRequest;
 import com.example.spring_course.model.ProdottoOrdineRequest;
 import com.example.spring_course.repository.ClienteRepository;
 import com.example.spring_course.repository.OrdineMongoRepository;
@@ -13,6 +14,7 @@ import com.example.spring_course.repository.model.OrdineEntity;
 import com.example.spring_course.repository.model.ProdottoEntity;
 import com.example.spring_course.service.dto.CreateClienteResponseDTO;
 import com.example.spring_course.service.dto.CreateOrdineResponseDTO;
+import com.example.spring_course.service.dto.CreateProdottoResponseDTO;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,6 +54,7 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
     void setUp() {
         repository.deleteAll();
         clienteRepository.deleteAll();
+        prodottoRepository.deleteAll();
     }
 
     @Test
@@ -148,12 +151,12 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
                 .orElseThrow();
 
         assertNotNull(ordineDocument.getId());
-
     }
 
     @Test
     void testCreateCliente() {
 
+        System.out.println("CLIENTE PRESENTE: " + clienteRepository.findByEmail("test.creazione@emil.it"));
         CreateClienteRequest request = new CreateClienteRequest();
         request.setCap("20025");
         request.setCitta("Legnano");
@@ -163,8 +166,7 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
         request.setTelefono("3204517899");
         request.setIndirizzo("Via Foresta 7");
 
-        TestRestTemplate authenticatedTemplate =
-                testRestTemplate.withBasicAuth("patrizia", "password123");
+        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth("patrizia", "password123");
 
         ResponseEntity<CreateClienteResponseDTO> clienteResponseDTO = authenticatedTemplate.postForEntity("/api/user/clienti", request, CreateClienteResponseDTO.class);
 
@@ -179,5 +181,33 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
                 .orElseThrow();
 
         assertEquals(request.getCognome(),cliente.getCognome());
+    }
+
+    @Test
+    void testCreateProdotto() {
+        System.out.println("PRODOTTO PRESENTE: " + prodottoRepository.findByCodice("009"));
+        CreateProdottoRequest request = new CreateProdottoRequest();
+        request.setNome("Marmellata di Lamponi");
+        request.setDescrizione("Contiene olio di palma");
+        request.setCodice("009");
+        request.setDisponibile(true);
+        request.setPrezzo(1.1);
+
+        TestRestTemplate authenticatedTemplate =
+                testRestTemplate.withBasicAuth("patrizia", "password123");
+
+        ResponseEntity<CreateProdottoResponseDTO> prodottoResponseDTO = authenticatedTemplate.postForEntity("/api/user/prodotti", request, CreateProdottoResponseDTO.class);
+
+        System.out.println("STATUS: " + prodottoResponseDTO.getStatusCode());
+        System.out.println("BODY: " + prodottoResponseDTO.getBody());
+
+        assertTrue(prodottoResponseDTO.getStatusCode().is2xxSuccessful());
+        assertNotNull(prodottoResponseDTO.getBody());
+        ProdottoEntity prodotto = prodottoRepository.findByCodice("009")
+                .stream()
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(request.getCodice(),prodotto.getCodice());
     }
 }

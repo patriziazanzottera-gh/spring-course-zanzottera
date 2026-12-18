@@ -27,6 +27,7 @@ public class ProdottoService {
     private final ProdottoMapper prodottoMapper;
 
     public CreateProdottoResponseDTO createProdotto(CreateProdottoRequestDTO prodottoRequestDTO) {
+
         prodottoRepository.findByCodice(prodottoRequestDTO.getCodice()).ifPresent(prodotto -> {
             log.error("Prodotto già esistente {}",prodottoRequestDTO.getCodice());
             throw new AppException("Prodotto " + prodottoRequestDTO.getCodice() + " già presente",

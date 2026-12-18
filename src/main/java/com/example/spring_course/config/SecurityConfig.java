@@ -36,15 +36,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/register").permitAll()
                         .requestMatchers("/api/catalog/products/public/**").permitAll()
-                        .requestMatchers("/api/clienti/**").permitAll()
-                        .requestMatchers("/api/ordini/**").permitAll()
-                        .requestMatchers("/api/user/ordini/**").permitAll()
                         .requestMatchers("/api/catalog/products/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/catalog/products/user/**").hasAnyRole("USER", "ADMIN")
                         //seconda parte esercitazione
                         .requestMatchers("/api/auth/me").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/api/user/ordini").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/api/user/clienti").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/api/user/ordini/**").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/api/user/clienti/**").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/api/user/prodotti/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers("/api/admin/ordini/**").hasRole("ADMIN")
 
                         .anyRequest().authenticated()
