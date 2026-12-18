@@ -13,6 +13,7 @@ import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -27,6 +28,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @ActiveProfiles({"test", "mongo"})
 public class OrdineIntegrationTest extends AbstractIntegrationTest{
+
+    @Value("${test.security.username}")
+    private String username;
+
+    @Value("${test.security.password}")
+    private String password;
 
     @Autowired
     private TestRestTemplate testRestTemplate;
@@ -121,7 +128,7 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
             prodottiOrdine
         );
 
-        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth("patrizia", "password123");
+        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth(username, password);
 
         ResponseEntity<CreateOrdineResponseDTO> ordineResponseDTO = authenticatedTemplate.postForEntity("/api/user/ordini", request, CreateOrdineResponseDTO.class);
         assertTrue(ordineResponseDTO.getStatusCode().is2xxSuccessful());
@@ -155,7 +162,7 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
         request.setTelefono("3204517899");
         request.setIndirizzo("Via Foresta 7");
 
-        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth("patrizia", "password123");
+        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth(username, password);
 
         ResponseEntity<CreateClienteResponseDTO> clienteResponseDTO = authenticatedTemplate.postForEntity("/api/user/clienti", request, CreateClienteResponseDTO.class);
 
@@ -183,7 +190,7 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
         request.setPrezzo(1.1);
 
         TestRestTemplate authenticatedTemplate =
-                testRestTemplate.withBasicAuth("patrizia", "password123");
+                testRestTemplate.withBasicAuth(username, password);
 
         ResponseEntity<CreateProdottoResponseDTO> prodottoResponseDTO = authenticatedTemplate.postForEntity("/api/user/prodotti", request, CreateProdottoResponseDTO.class);
 
@@ -250,7 +257,7 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
                 prodottiOrdine
         );
 
-        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth("patrizia", "password123");
+        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth(username, password);
 
         ResponseEntity<CreateOrdineResponseDTO> ordineResponseDTO = authenticatedTemplate.postForEntity("/api/user/ordini", request, CreateOrdineResponseDTO.class);
 
@@ -324,7 +331,7 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
                 prodottiOrdine
         );
 
-        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth("patrizia", "password123");
+        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth(username, password);
 
         ResponseEntity<CreateOrdineResponseDTO> ordineResponseDTO = authenticatedTemplate.postForEntity("/api/user/ordini", request, CreateOrdineResponseDTO.class);
 
