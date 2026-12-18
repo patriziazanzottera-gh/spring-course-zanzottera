@@ -1,5 +1,6 @@
 package com.example.spring_course;
 
+import com.example.spring_course.model.CreateClienteRequest;
 import com.example.spring_course.model.CreateOrdineRequest;
 import com.example.spring_course.model.ProdottoOrdineRequest;
 import com.example.spring_course.repository.ClienteRepository;
@@ -10,6 +11,7 @@ import com.example.spring_course.repository.model.ClienteEntity;
 import com.example.spring_course.repository.model.OrdineDocument;
 import com.example.spring_course.repository.model.OrdineEntity;
 import com.example.spring_course.repository.model.ProdottoEntity;
+import com.example.spring_course.service.dto.CreateClienteResponseDTO;
 import com.example.spring_course.service.dto.CreateOrdineResponseDTO;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +52,24 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
     void setUp() {
         repository.deleteAll();
         clienteRepository.deleteAll();
+    }
+
+    @Test
+    void testMongoConnection() {
+        System.out.println("MONGO RUNNING: " + mongo.isRunning());
+        System.out.println("MONGO URI: " + mongo.getReplicaSetUrl());
+
+        try {
+            Document result = mongoTemplate.executeCommand(
+                    new Document("ping", 1)
+            );
+
+            System.out.println("MONGO PING: " + result);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            fail("Connessione MongoDB fallita", e);
+        }
     }
 
     @Test
@@ -132,20 +152,32 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
     }
 
     @Test
-    void testMongoConnection() {
-        System.out.println("MONGO RUNNING: " + mongo.isRunning());
-        System.out.println("MONGO URI: " + mongo.getReplicaSetUrl());
+    void testCreateCliente() {
 
-        try {
-            Document result = mongoTemplate.executeCommand(
-                    new Document("ping", 1)
-            );
+        CreateClienteRequest request = new CreateClienteRequest();
+        request.setCap("20025");
+        request.setCitta("Legnano");
+        request.setCognome("Blu");
+        request.setEmail("test.creazione@emil.it");
+        request.setNome("Ciano");
+        request.setTelefono("3204517899");
+        request.setIndirizzo("Via Foresta 7");
 
-            System.out.println("MONGO PING: " + result);
+        TestRestTemplate authenticatedTemplate =
+                testRestTemplate.withBasicAuth("patrizia", "password123");
 
-        } catch (Exception e) {
-            e.printStackTrace();
-            fail("Connessione MongoDB fallita", e);
-        }
+        ResponseEntity<CreateClienteResponseDTO> clienteResponseDTO = authenticatedTemplate.postForEntity("/api/user/clienti", request, CreateClienteResponseDTO.class);
+
+        System.out.println("STATUS: " + clienteResponseDTO.getStatusCode());
+        System.out.println("BODY: " + clienteResponseDTO.getBody());
+
+        assertTrue(clienteResponseDTO.getStatusCode().is2xxSuccessful());
+        assertNotNull(clienteResponseDTO.getBody());
+        ClienteEntity cliente = clienteRepository.findByEmail("test.creazione@emil.it")
+                .stream()
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(request.getCognome(),cliente.getCognome());
     }
 }

@@ -44,6 +44,7 @@ public class SecurityConfig {
                         //seconda parte esercitazione
                         .requestMatchers("/api/auth/me").hasAnyRole("USER", "ADMIN")
                         .requestMatchers("/api/user/ordini").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/api/user/clienti").hasAnyRole("USER", "ADMIN")
                         .requestMatchers("/api/admin/ordini/**").hasRole("ADMIN")
 
                         .anyRequest().authenticated()
