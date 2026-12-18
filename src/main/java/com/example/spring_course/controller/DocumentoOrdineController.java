@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/ordini/")
+@RequestMapping("/api/user/ordini/")
 @Tag(name="DocumentoOrdineController")
 public class DocumentoOrdineController {
 

@@ -1,17 +1,11 @@
 package com.example.spring_course;
 
-import com.example.spring_course.model.CreateClienteRequest;
-import com.example.spring_course.model.CreateOrdineRequest;
-import com.example.spring_course.model.CreateProdottoRequest;
-import com.example.spring_course.model.ProdottoOrdineRequest;
+import com.example.spring_course.model.*;
 import com.example.spring_course.repository.ClienteRepository;
 import com.example.spring_course.repository.OrdineMongoRepository;
 import com.example.spring_course.repository.OrdineRepository;
 import com.example.spring_course.repository.ProdottoRepository;
-import com.example.spring_course.repository.model.ClienteEntity;
-import com.example.spring_course.repository.model.OrdineDocument;
-import com.example.spring_course.repository.model.OrdineEntity;
-import com.example.spring_course.repository.model.ProdottoEntity;
+import com.example.spring_course.repository.model.*;
 import com.example.spring_course.service.dto.CreateClienteResponseDTO;
 import com.example.spring_course.service.dto.CreateOrdineResponseDTO;
 import com.example.spring_course.service.dto.CreateProdottoResponseDTO;
@@ -20,7 +14,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -110,20 +106,14 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
 
         List<ProdottoOrdineRequest> prodottiOrdine = new ArrayList<>();
 
-        ProdottoOrdineRequest prodottoUnoRequest =
-                new ProdottoOrdineRequest();
-
+        ProdottoOrdineRequest prodottoUnoRequest = new ProdottoOrdineRequest();
         prodottoUnoRequest.setProdottoId(prodottoUno.getId());
         prodottoUnoRequest.setQuantita(5);
-
         prodottiOrdine.add(prodottoUnoRequest);
 
-        ProdottoOrdineRequest prodottoDueRequest =
-                new ProdottoOrdineRequest();
-
+        ProdottoOrdineRequest prodottoDueRequest = new ProdottoOrdineRequest();
         prodottoDueRequest.setProdottoId(prodottoDue.getId());
         prodottoDueRequest.setQuantita(3);
-
         prodottiOrdine.add(prodottoDueRequest);
 
         CreateOrdineRequest request = new CreateOrdineRequest(
@@ -131,8 +121,7 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
             prodottiOrdine
         );
 
-        TestRestTemplate authenticatedTemplate =
-                testRestTemplate.withBasicAuth("patrizia", "password123");
+        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth("patrizia", "password123");
 
         ResponseEntity<CreateOrdineResponseDTO> ordineResponseDTO = authenticatedTemplate.postForEntity("/api/user/ordini", request, CreateOrdineResponseDTO.class);
         assertTrue(ordineResponseDTO.getStatusCode().is2xxSuccessful());
@@ -175,7 +164,7 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
 
         assertTrue(clienteResponseDTO.getStatusCode().is2xxSuccessful());
         assertNotNull(clienteResponseDTO.getBody());
-        ClienteEntity cliente = clienteRepository.findByEmail("test.creazione@emil.it")
+        ClienteEntity cliente = clienteRepository.findByEmail("test.creazione@email.it")
                 .stream()
                 .findFirst()
                 .orElseThrow();
@@ -209,5 +198,155 @@ public class OrdineIntegrationTest extends AbstractIntegrationTest{
                 .orElseThrow();
 
         assertEquals(request.getCodice(),prodotto.getCodice());
+    }
+
+    @Test
+    void testRetrieveOrdine() {
+
+        ClienteEntity cliente = new ClienteEntity();
+        cliente.setCap("20025");
+        cliente.setCitta("Legnano");
+        cliente.setCognome("Blu");
+        cliente.setEmail("sciocca.ragazza@emil.it");
+        cliente.setNome("Ciano");
+        cliente.setTelefono("3204517899");
+        cliente.setIndirizzo("Via Foresta 7");
+        cliente = clienteRepository.save(cliente);
+
+        List<ProdottoEntity> prodottoOrdineList = new ArrayList<ProdottoEntity>();
+        ProdottoEntity prodottoUno = new ProdottoEntity();
+        prodottoUno.setNome("Prodotto Uno");
+        prodottoUno.setPrezzo(1.1);
+        prodottoUno.setCodice("001");
+        prodottoUno.setDescrizione("Prodotto Uno");
+        prodottoUno.setDisponibile(true);
+
+        prodottoRepository.save(prodottoUno);
+        prodottoOrdineList.add(prodottoUno);
+
+        ProdottoEntity prodottoDue = new ProdottoEntity();
+        prodottoDue.setNome("Prodotto Due");
+        prodottoDue.setPrezzo(2.2);
+        prodottoDue.setCodice("002");
+        prodottoDue.setDescrizione("Prodotto Due");
+        prodottoDue.setDisponibile(true);
+        prodottoRepository.save(prodottoDue);
+        prodottoOrdineList.add(prodottoDue);
+
+        List<ProdottoOrdineRequest> prodottiOrdine = new ArrayList<>();
+
+        ProdottoOrdineRequest prodottoUnoRequest = new ProdottoOrdineRequest();
+        prodottoUnoRequest.setProdottoId(prodottoUno.getId());
+        prodottoUnoRequest.setQuantita(5);
+        prodottiOrdine.add(prodottoUnoRequest);
+
+        ProdottoOrdineRequest prodottoDueRequest = new ProdottoOrdineRequest();
+        prodottoDueRequest.setProdottoId(prodottoDue.getId());
+        prodottoDueRequest.setQuantita(3);
+        prodottiOrdine.add(prodottoDueRequest);
+
+        CreateOrdineRequest request = new CreateOrdineRequest(
+                cliente.getId(),
+                prodottiOrdine
+        );
+
+        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth("patrizia", "password123");
+
+        ResponseEntity<CreateOrdineResponseDTO> ordineResponseDTO = authenticatedTemplate.postForEntity("/api/user/ordini", request, CreateOrdineResponseDTO.class);
+
+        assertTrue(ordineResponseDTO.getStatusCode().is2xxSuccessful());
+        assertNotNull(ordineResponseDTO.getBody());
+
+        Long idOrdine = ordineResponseDTO.getBody().getId();
+        ResponseEntity<GetOrdineResponse> response = authenticatedTemplate.getForEntity("/api/user/ordini/"+idOrdine, GetOrdineResponse.class);
+
+        assertTrue(response.getStatusCode().is2xxSuccessful());
+        assertNotNull(response.getBody());
+
+        GetOrdineResponse ordine = response.getBody();
+
+        assertEquals(idOrdine, ordine.getId());
+
+        assertNotNull(ordine.getCliente());
+        assertNotNull(ordine.getProdotti());
+        assertNotNull(ordine.getTotale());
+        assertEquals(12.1, ordine.getTotale()); //(1.1*5)+(2.2*3)
+        assertEquals(2, ordine.getProdotti().size());
+    }
+
+    @Test
+    void retrieveStoricoMongoDb() {
+
+        ClienteEntity cliente = new ClienteEntity();
+        cliente.setCap("20025");
+        cliente.setCitta("Legnano");
+        cliente.setCognome("Blu");
+        cliente.setEmail("sciocca.ragazza@emil.it");
+        cliente.setNome("Ciano");
+        cliente.setTelefono("3204517899");
+        cliente.setIndirizzo("Via Foresta 7");
+        cliente = clienteRepository.save(cliente);
+
+        List<ProdottoEntity> prodottoOrdineList = new ArrayList<ProdottoEntity>();
+        ProdottoEntity prodottoUno = new ProdottoEntity();
+        prodottoUno.setNome("Prodotto Uno");
+        prodottoUno.setPrezzo(1.1);
+        prodottoUno.setCodice("001");
+        prodottoUno.setDescrizione("Prodotto Uno");
+        prodottoUno.setDisponibile(true);
+
+        prodottoRepository.save(prodottoUno);
+        prodottoOrdineList.add(prodottoUno);
+
+        ProdottoEntity prodottoDue = new ProdottoEntity();
+        prodottoDue.setNome("Prodotto Due");
+        prodottoDue.setPrezzo(2.2);
+        prodottoDue.setCodice("002");
+        prodottoDue.setDescrizione("Prodotto Due");
+        prodottoDue.setDisponibile(true);
+        prodottoRepository.save(prodottoDue);
+        prodottoOrdineList.add(prodottoDue);
+
+        List<ProdottoOrdineRequest> prodottiOrdine = new ArrayList<>();
+
+        ProdottoOrdineRequest prodottoUnoRequest = new ProdottoOrdineRequest();
+        prodottoUnoRequest.setProdottoId(prodottoUno.getId());
+        prodottoUnoRequest.setQuantita(5);
+        prodottiOrdine.add(prodottoUnoRequest);
+
+        ProdottoOrdineRequest prodottoDueRequest = new ProdottoOrdineRequest();
+        prodottoDueRequest.setProdottoId(prodottoDue.getId());
+        prodottoDueRequest.setQuantita(3);
+        prodottiOrdine.add(prodottoDueRequest);
+
+        CreateOrdineRequest request = new CreateOrdineRequest(
+                cliente.getId(),
+                prodottiOrdine
+        );
+
+        TestRestTemplate authenticatedTemplate = testRestTemplate.withBasicAuth("patrizia", "password123");
+
+        ResponseEntity<CreateOrdineResponseDTO> ordineResponseDTO = authenticatedTemplate.postForEntity("/api/user/ordini", request, CreateOrdineResponseDTO.class);
+
+        assertTrue(ordineResponseDTO.getStatusCode().is2xxSuccessful());
+        assertNotNull(ordineResponseDTO.getBody());
+
+        Long idOrdine = ordineResponseDTO.getBody().getId();
+
+        ResponseEntity<List<DocumentOrdineResponse>> documentsResponseDTO =
+                authenticatedTemplate.exchange(
+                        "/api/user/ordini/" + idOrdine + "/storico",
+                        HttpMethod.GET,
+                        null,
+                        new ParameterizedTypeReference<List<DocumentOrdineResponse>>() {}
+                );
+
+        assertTrue(documentsResponseDTO.getStatusCode().is2xxSuccessful());
+        assertNotNull(documentsResponseDTO.getBody());
+        assertEquals(1,documentsResponseDTO.getBody().size());
+        assertEquals("ORD-2026-0000",documentsResponseDTO.getBody().getFirst().codiceOrdine());
+        assertEquals("patrizia",documentsResponseDTO.getBody().getFirst().username());
+        assertEquals(Stato.RICEVUTO.name(),documentsResponseDTO.getBody().getFirst().statoNuovo());
+        assertEquals(StatoDocument.CREAZIONE.name(),documentsResponseDTO.getBody().getFirst().operazione());
     }
 }

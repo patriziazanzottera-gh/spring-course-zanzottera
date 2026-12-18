@@ -204,26 +204,9 @@ public class OrdineTest {
         prodotto1.setNome("Marmellata di fragole");
         prodotto1.setPrezzo(1.20);
 
-        //non serve perchè ho deciso che non esiste
-        /*
-        ProdottoEntity prodotto2 = new ProdottoEntity();
-        prodotto2.setNome("Aciugamario");
-        prodotto2.setPrezzo(66.6);
-        */
         when(prodottoRepository.findByAvalaibleId(0L)).thenReturn(Optional.of(prodotto1));
         when(prodottoRepository.findByAvalaibleId(1L)).thenReturn(Optional.empty());
 
-        //inutile , già ci spacchiamo
-        /*
-        ClienteEntity cliente = new ClienteEntity();
-        cliente.setCap("20025");
-        cliente.setCitta("Legnano");
-        cliente.setNome("Gino");
-        cliente.setCognome("Bramieri");
-        cliente.setIndirizzo("Via Ariosto 5");
-        cliente.setTelefono("33355577744");
-        when(clienteRepository.findById(clienteId)).thenReturn(Optional.of(cliente));
-*/
         createOrdineRequestDTO.setClienteId(clienteId);
         RuntimeException exception = assertThrows(
                 RuntimeException.class,
