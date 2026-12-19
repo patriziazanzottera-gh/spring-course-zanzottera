@@ -5,6 +5,7 @@ import com.example.spring_course.exception.AppException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -47,6 +48,20 @@ public class GlobalExceptionHandler {
         response.setTimestamp(LocalDateTime.now());
         response.setAppErrorCode(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase());
         response.setHttpStatusCode(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.setPath(request.getRequestURI());
+        return ResponseEntity.internalServerError().body(response);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(
+            AccessDeniedException ex,
+            HttpServletRequest request) {
+
+        ApiErrorResponse response = new ApiErrorResponse();
+        response.setAppErrorMessage("Non sei autorizzato ad accedere a questa risorsa");
+        response.setTimestamp(LocalDateTime.now());
+        response.setAppErrorCode(HttpStatus.FORBIDDEN.getReasonPhrase());
+        response.setHttpStatusCode(HttpStatus.FORBIDDEN);
         response.setPath(request.getRequestURI());
         return ResponseEntity.internalServerError().body(response);
     }
