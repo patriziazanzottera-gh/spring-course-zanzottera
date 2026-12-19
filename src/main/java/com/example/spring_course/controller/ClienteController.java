@@ -59,36 +59,17 @@ public class ClienteController {
     ))
     @PostMapping("/clienti")
     public ResponseEntity<CreateClienteResponse> createCliente(@Valid @RequestBody CreateClienteRequest clienteRequest) {
-        log.info("sono nel controller " +verificaCapService);
-        /*VerificaCapResponse verificaCapResponse = verificaCapService.verificaCap(clienteRequest.getCap());
-        log.info("Risposta verifica CAP: {}", verificaCapResponse);
-        if (!verificaCapResponse.isValido()) {
-            log.error("CAP non valido: {}", clienteRequest.getCap());
-
-            throw new AppException(
-                    "CAP " + clienteRequest.getCap() + " non valido",
-                    HttpStatus.BAD_REQUEST
-            );
-        }*/
-
-        try {
+       try {
             log.info("CAP da verificare: {}", clienteRequest.getCap());
-
-            VerificaCapResponse verificaCapResponse =
-                    verificaCapService.verificaCap(clienteRequest.getCap());
-
+            VerificaCapResponse verificaCapResponse = verificaCapService.verificaCap(clienteRequest.getCap());
             log.info("Risposta verifica CAP: {}", verificaCapResponse);
-
         } catch (Exception e) {
             log.error("ERRORE DURANTE VERIFICA CAP", e);
             throw e;
         }
 
-        log.debug("Sono nel CONTROLLER CLIENTE verifica cap ok");
         CreateClienteResponseDTO clienteResponseDTO = service.createCliente(clienteMapper.toRequestDTO(clienteRequest));
-        log.debug("Sono nel CONTROLLER CLIENTE - mapper dto ok");
         CreateClienteResponse clienteResponse = clienteMapper.dtoToResponse(clienteResponseDTO);
-        log.debug("Sono nel CONTROLLER CLIENTE - mapper da dto ok");
         return ResponseEntity.status(HttpStatus.CREATED).body(clienteResponse);
     }
 
