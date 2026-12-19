@@ -85,4 +85,13 @@ public class OrdineMongoService {
         repository.save(ordineDocument);
         return mapper.toResponse(ordineDocument);
     }
+
+    public boolean isOwner(Long id, String username) {
+
+        List<OrdineDocument> byOrdineIdAndUser = repository.findByOrdineIdAndUsername(id, username);
+        if (byOrdineIdAndUser.isEmpty()) {
+            return false;
+        }
+        return true;
+    }
 }

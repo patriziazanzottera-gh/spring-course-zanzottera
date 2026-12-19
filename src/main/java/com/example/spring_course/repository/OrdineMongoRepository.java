@@ -8,4 +8,6 @@ import java.util.List;
 public interface OrdineMongoRepository extends MongoRepository<OrdineDocument, String> {
 
     List<OrdineDocument> findByOrdineId(Long ordineId);
+
+    List<OrdineDocument> findByOrdineIdAndUsername(Long ordineId, String username);
 }
